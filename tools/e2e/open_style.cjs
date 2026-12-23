@@ -493,6 +493,101 @@ const scenarios = {
             await resetColors(page);
         }
     },
+    async "T19 any text stored as a color: backend, settings and login open, in the default colors"(page) {
+        const odd = ["inherit", "INHERIT", "unset", "initial", "revert", "revert-layer", "currentcolor", "var(--x)", "var(--pan-accent)", "var(--x, red)", "env(x, red)",
+            "", "   ", "abc", "rgb(,,,)", "red; color: blue", "red} body{display:none", "</style><script>throw 1</script>", "x".repeat(10000)];
+        const keys = ["accent_color", "accent_hover_color", "bg_color", "bg_secondary_color", "text_color", "text_secondary_color",
+            "border_color", "border_strong_color", "navbar_bg_color", "navbar_border_color"];
+        const logged = [];
+        page.on("console", (message) => message.type() === "error" && /pan_style/.test(message.text()) && logged.push(message.text()));
+        const inline = () => page.evaluate((all) => all.filter((key) => document.documentElement.style.getPropertyValue(`--pan-${key.replace(/_color$/, "").replaceAll("_", "-")}`)), keys);
+        try {
+            await open(page, "contacts", ".btn-primary");
+            // One setting at a time, light and dark: the service started again
+            // in the same page.
+            const wrong = await page.evaluate(([values, all]) => {
+                const { session } = odoo.loader.modules.get("@web/session");
+                const { registry } = odoo.loader.modules.get("@web/core/registry");
+                const root = document.documentElement;
+                const kept = root.style.cssText;
+                const error = console.error;
+                const out = [];
+                for (const dark of [false, true]) {
+                    const link = document.createElement("link");
+                    link.setAttribute("href", "data:text/css,assets_web_dark");
+                    if (dark) document.head.append(link);
+                    for (const key of all) {
+                        for (const value of values) {
+                            const where = `${dark ? "dark " : ""}${key} ${value.slice(0, 30)}`;
+                            root.style.cssText = "";
+                            session[dark ? "pan_style_dark" : "pan_style"] = { [key]: value };
+                            console.error = (...args) => out.push(`${where}: ${args.join(" ")}`);
+                            try {
+                                registry.category("services").get("pan_style").start();
+                            } catch (e) {
+                                out.push(`${where}: ${e}`);
+                            }
+                            if (root.style.getPropertyValue(`--pan-${key.replace(/_color$/, "").replaceAll("_", "-")}`)) out.push(`${where}: taken over`);
+                            if (!/^\d+, \d+, \d+$/.test(root.style.getPropertyValue("--pan-accent-rgb"))) out.push(`${where}: no accent`);
+                        }
+                    }
+                    link.remove();
+                }
+                console.error = error;
+                root.style.cssText = kept;
+                return out;
+            }, [odd, keys]);
+            check(!wrong.length, `${wrong.length} of ${odd.length * keys.length * 2}: ${wrong.slice(0, 4).join(" | ")}`);
+            // And stored for real, in all settings at once.
+            for (const value of odd) {
+                const name = JSON.stringify(value.slice(0, 30));
+                for (const key of keys) {
+                    for (const param of [key, `dark_${key}`]) await rpc(page, "ir.config_parameter", "set_param", [`pan_style_pro.${param}`, value]);
+                }
+                await open(page, "contacts", ".btn-primary");
+                check(!(await inline()).length, `${name}: taken over by ${await inline()}`);
+                const ratio = await contrast(page, ".btn-primary");
+                check(ratio >= 4.5, `${name}: button ${ratio.toFixed(2)}`);
+                await open(page, "settings", ".o_setting_container");
+                check(!page.errors.length && !logged.length, `${name}: ${page.errors[0] || logged[0]}`);
+                const context = await browser.newContext();
+                const login = await context.newPage();
+                await login.goto(`${URL_}/web/login`);
+                const button = await contrast(login, ".oe_login_form button[type=submit]");
+                await context.close();
+                check(button >= 4.5, `${name}: login button ${button.toFixed(2)}`);
+            }
+        } finally {
+            // Not from a page that may be blank.
+            await page.goto(`${URL_}/web/login`);
+            await resetColors(page);
+        }
+    },
+    async "T20 an error in the colors does not stop Odoo from starting"(page) {
+        const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, storageState: await page.context().storageState() });
+        try {
+            const broken = await context.newPage();
+            const logged = [];
+            broken.on("console", (message) => message.type() === "error" && logged.push(message.text()));
+            await broken.addInitScript(() => {
+                // In the middle: some of the colors are on the page already.
+                const { getComputedStyle } = window;
+                window.getComputedStyle = (el, ...rest) => {
+                    if (el === document.documentElement && /pan_style|start/.test(new Error().stack) && !document.querySelector(".o_main_navbar")) throw new Error("E2E broken");
+                    return getComputedStyle(el, ...rest);
+                };
+            });
+            await broken.goto(`${URL_}/odoo/contacts`);
+            await broken.waitForSelector(".o_control_panel .btn-primary", { timeout: 15000 });
+            const left = await broken.evaluate(() => document.documentElement.style.cssText);
+            check(!/--pan/.test(left), `half of the colors left: ${left}`);
+            check(logged.some((text) => /E2E broken/.test(text)), "nothing in the console");
+            const ratio = await contrast(broken, ".btn-primary");
+            check(ratio >= 4.5, `button ${ratio.toFixed(2)}`);
+        } finally {
+            await context.close();
+        }
+    },
     async "V01 list, kanban, form, graph, pivot, calendar and settings draw at 1440, 768 and 390"(page) {
         for (const [width, height] of [[1440, 900], [768, 1024], [390, 844]]) {
             await page.setViewportSize({ width, height });

@@ -45,7 +45,7 @@ It makes its own data and removes it, prints PASS, FAIL or SKIP per scenario, an
 |---|---|---|---|---|
 | T01 | Everyone | Reads buttons, counters and the app name | Contrast 4.5 or more | browser |
 | T02 | Administrator | Picks an accent and a hover color, light with dark and the other way round | Text on every button reads on both, also pressed and focused | browser |
-| T03 | Administrator | Types "banana" as a color | Refused, with the reason | browser, unit |
+| T03 | Administrator | Types "banana" or `rgb(,,,)` as a color | Refused, with the reason | browser, unit |
 | T04 | Administrator | Has a wrong color in the database from before | Page draws with the default | browser |
 | T05 | Everyone | Has a dark cookie left from Enterprise | The light page stays light | browser |
 | T06 | Everyone | A button inside an alert | Keeps its own text color | browser |
@@ -61,6 +61,8 @@ It makes its own data and removes it, prints PASS, FAIL or SKIP per scenario, an
 | T16 | Administrator | A dark, a colored or a yellow navbar in light mode | Menu, icons and the open menu readable | browser |
 | T17 | Administrator | A transparent or half transparent accent | Refused; one saved before is left out | browser, unit |
 | T18 | Portal user, employee | Calls the settings directly | Refused | unit |
+| T19 | Everybody | Any text stored as a color by an older version (`inherit`, `var(--x)`, `abc`, 10,000 characters) | Backend, Settings and login open, that setting in its default color | browser |
+| T20 | Everybody | An error while the colors are applied | Odoo starts in the default colors, the error is in the console | browser |
 
 ## Screens, sizes and accessibility
 

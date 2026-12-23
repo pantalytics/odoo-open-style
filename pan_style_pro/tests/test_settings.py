@@ -29,7 +29,7 @@ class TestSettings(TransactionCase):
                     self._save(**{name: color})
 
     def test_what_is_no_color_is_refused(self):
-        for value in ("banana", "#12", "#12345", "red; } body { display: none", "url(https://example.com/x)", "<b>#fff</b>", "x" * 500, "🎨"):
+        for value in ("banana", "#12", "#12345", "red; } body { display: none", "url(https://example.com/x)", "<b>#fff</b>", "x" * 500, "🎨", "rgb(,,,)", "rgb()", "rgb(1, 2)", "rgb(1, 2, 3, 4, 5)", "rgb(1 2 3 4)", "inherit", "var(--x)", "rgb(" + "1" * 10000):
             with self.assertRaises(ValidationError, msg=value):
                 self._save(x_pan_accent_color=value)
 

@@ -16,9 +16,15 @@ const PAN_TOKEN_MAP = {
     navbar_border_color: "--pan-navbar-border",
 };
 
-/** [r, g, b, alpha] of a CSS colour, or null when the browser does not know it. */
+// Valid as a color, but what it is depends on where it stands (inherit,
+// currentcolor, var(--x)): stored in a token it empties that token or refers to
+// something that is not there.
+const NO_COLOR_OF_ITS_OWN = /^(inherit|initial|unset|revert|revert-layer)$|currentcolor|\b(var|env|attr|if)\(/i;
+
+/** [r, g, b, alpha] of a CSS colour, or null when it is none of its own. */
 function parseColor(value) {
-    if (!value || !CSS.supports("color", value)) {
+    value = String(value || "").trim();
+    if (!value || NO_COLOR_OF_ITS_OWN.test(value) || !CSS.supports("color", value)) {
         return null;
     }
     const probe = document.createElement("span");
@@ -62,51 +68,68 @@ function isDarkMode() {
     return !!document.querySelector('link[href*="assets_web_dark"]');
 }
 
+function applyColors(style) {
+    const root = document.documentElement;
+    for (const [key, cssVar] of Object.entries(PAN_TOKEN_MAP)) {
+        const value = style[key];
+        // A custom property takes any text, and a colour that is none
+        // would blank every rule that reads it.
+        const parsed = parseColor(value);
+        if (!parsed) {
+            continue;
+        }
+        // A see-through accent, saved before the settings refused it,
+        // leaves buttons no fill to read their text on.
+        if (key.startsWith("accent") && parsed[3] < 1) {
+            continue;
+        }
+        root.style.setProperty(cssVar, value.trim());
+    }
+    // What the page draws with now: the setting, or the default. Without
+    // our stylesheet there is neither: black on white.
+    const color = (cssVar) =>
+        parseColor(getComputedStyle(root).getPropertyValue(cssVar)) || (cssVar.endsWith("bg") ? [255, 255, 255, 1] : [0, 0, 0, 1]);
+
+    // Tints (hover, active, focus rings) and the text on an accent fill
+    // follow a custom accent too. The hover colour is a setting of its
+    // own, so its text is chosen on its own.
+    const accent = color("--pan-accent").slice(0, 3);
+    const hover = color("--pan-accent-hover").slice(0, 3);
+    root.style.setProperty("--pan-accent-rgb", accent.join(", "));
+    root.style.setProperty("--pan-accent-foreground", accentForeground(accent));
+    root.style.setProperty("--pan-accent-hover-foreground", accentForeground(hover));
+
+    // The menu is on the navbar's colour, not the page's: a dark navbar
+    // on a light page needs light text.
+    const page = blend(color("--pan-bg"), [255, 255, 255]);
+    const navbar = blend(color("--pan-navbar-bg"), page);
+    const readable = accentForeground(navbar);
+    for (const [cssVar, source] of [
+        ["--pan-navbar-text", "--pan-text"],
+        ["--pan-navbar-text-secondary", "--pan-text-secondary"],
+        ["--pan-navbar-active", "--pan-accent"],
+    ]) {
+        if (contrast(blend(color(source), navbar), navbar) < 4.5) {
+            root.style.setProperty(cssVar, readable);
+        }
+    }
+}
+
 const panStyleService = {
     start() {
-        const style = isDarkMode() ? session.pan_style_dark : session.pan_style;
-        if (!style) return;
-
-        const root = document.documentElement;
-        for (const [key, cssVar] of Object.entries(PAN_TOKEN_MAP)) {
-            const value = style[key];
-            // A custom property takes any text, and a colour that is none
-            // would blank every rule that reads it.
-            if (!value || !CSS.supports("color", value)) {
-                continue;
+        // Colours are never a reason for a blank page: on an error the page
+        // keeps the stylesheet's own.
+        try {
+            const style = isDarkMode() ? session.pan_style_dark : session.pan_style;
+            if (style) {
+                applyColors(style);
             }
-            // A see-through accent, saved before the settings refused it,
-            // leaves buttons no fill to read their text on.
-            if (key.startsWith("accent") && parseColor(value)?.[3] < 1) {
-                continue;
+        } catch (error) {
+            const root = document.documentElement;
+            for (const name of [...root.style].filter((name) => name.startsWith("--pan-"))) {
+                root.style.removeProperty(name);
             }
-            root.style.setProperty(cssVar, value);
-        }
-        // What the page draws with now: the setting, or the default.
-        const color = (cssVar) => parseColor(getComputedStyle(root).getPropertyValue(cssVar).trim());
-
-        // Tints (hover, active, focus rings) and the text on an accent fill
-        // follow a custom accent too. The hover colour is a setting of its
-        // own, so its text is chosen on its own.
-        const accent = color("--pan-accent").slice(0, 3);
-        const hover = color("--pan-accent-hover").slice(0, 3);
-        root.style.setProperty("--pan-accent-rgb", accent.join(", "));
-        root.style.setProperty("--pan-accent-foreground", accentForeground(accent));
-        root.style.setProperty("--pan-accent-hover-foreground", accentForeground(hover));
-
-        // The menu is on the navbar's colour, not the page's: a dark navbar
-        // on a light page needs light text.
-        const page = blend(color("--pan-bg"), [255, 255, 255]);
-        const navbar = blend(color("--pan-navbar-bg"), page);
-        const readable = accentForeground(navbar);
-        for (const [cssVar, source] of [
-            ["--pan-navbar-text", "--pan-text"],
-            ["--pan-navbar-text-secondary", "--pan-text-secondary"],
-            ["--pan-navbar-active", "--pan-accent"],
-        ]) {
-            if (contrast(blend(color(source), navbar), navbar) < 4.5) {
-                root.style.setProperty(cssVar, readable);
-            }
+            console.error("pan_style: the colors could not be applied", error);
         }
     },
 };

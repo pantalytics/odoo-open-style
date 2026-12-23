@@ -29,9 +29,15 @@ PAN_DEFAULTS = {
 }
 
 # What a colour setting takes: #rgb, #rrggbb, with or without alpha, or
-# rgb()/rgba()/hsl()/hsla(), white, black or transparent. A stylesheet variable accepts any text, so a typo
-# would blank every rule that reads it.
-_COLOR = re.compile(r"#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})|(?:rgb|hsl)a?\([\d\s.,%/]+\)|white|black|transparent", re.IGNORECASE)
+# rgb()/rgba()/hsl()/hsla() with three or four numbers, white, black or
+# transparent. A stylesheet variable accepts any text, so a typo would blank
+# every rule that reads it.
+_NUMBER = r"(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+)%?"
+_COLOR = re.compile(
+    r"#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})|white|black|transparent"
+    rf"|(?:rgb|hsl)a?\(\s*{_NUMBER}(?:(?:\s*,\s*{_NUMBER}){{2,3}}|(?:\s+{_NUMBER}){{2}}(?:\s*/\s*{_NUMBER})?)\s*\)",
+    re.IGNORECASE,
+)
 # The accents are fills with text on them, so they have to be solid.
 _SOLID = {f"pan_style_pro.{name}" for name in ("accent_color", "accent_hover_color", "dark_accent_color", "dark_accent_hover_color")}
 
