@@ -1,6 +1,7 @@
 /** @odoo-module **/
 
 import { onMounted, onPatched } from "@odoo/owl";
+import { localization } from "@web/core/l10n/localization";
 import { _t } from "@web/core/l10n/translation";
 import { patch } from "@web/core/utils/patch";
 import { FormRenderer } from "@web/views/form/form_renderer";
@@ -147,7 +148,10 @@ function installResizer(formView, sheet, panel, config) {
         let ratio = savedRatio();
 
         const onMouseMove = (ev) => {
-            ratio = (ev.clientX - half - rowRect.left) / rowRect.width;
+            // The sheet starts at the left, or at the right in Arabic, Hebrew, ...
+            const width =
+                localization.direction === "rtl" ? rowRect.right - ev.clientX : ev.clientX - rowRect.left;
+            ratio = (width - half) / rowRect.width;
             ratio = Math.max(MIN_RATIO, Math.min(MAX_RATIO, ratio));
             applyRatio(ratio);
         };

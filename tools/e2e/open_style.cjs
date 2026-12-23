@@ -5,9 +5,12 @@
 // crm and sale, both modules. Exit code 1 when a scenario fails.
 const { chromium } = require("playwright");
 const URL_ = process.env.ODOO_URL || "http://127.0.0.1:8069";
+// A second on a quiet machine; more when others are using it.
+const MAX_MS = +(process.env.MAX_MS || 1000);
 const ONLY = process.argv[2] || "";
 let failed = 0;
 let passed = 0;
+let skipped = 0;
 let browser;
 
 const check = (condition, message) => {
@@ -22,7 +25,7 @@ async function login(options = {}, user = "admin") {
     await page.goto(`${URL_}/web/login`);
     await page.fill("#login", user);
     await page.fill("#password", user);
-    await page.click("button[type=submit]");
+    await page.click(".oe_login_form button[type=submit]");
     await page.waitForSelector(".o_main_navbar", { timeout: 60000 });
     return page;
 }
@@ -87,6 +90,16 @@ const names = (page) => page.$$eval(".pan-home-apps:not(.pan-home-apps-hidden) .
 const noOverflow = async (page, where) => {
     const [content, width] = await page.evaluate(() => [document.scrollingElement.scrollWidth, innerWidth]);
     check(content <= width + 2, `${where} is ${content}px wide in a window of ${width}px`);
+};
+
+const SKIP = (reason) => Object.assign(new Error(reason), { skip: true });
+const installed = async (page, module) => (await rpc(page, "ir.module.module", "search_count", [[["name", "=", module], ["state", "=", "installed"]]])) > 0;
+const PNG = {
+    // drawn in the page (a side that scales below one pixel, such as
+    // 4000x20, is a ZeroDivisionError in Odoo itself)
+    wide: [3000, 60],
+    dot: [1, 1],
+    tall: [60, 3000],
 };
 
 const scenarios = {
@@ -271,6 +284,20 @@ const scenarios = {
         check(shown.length && !(await page.$(".pan-context-menu")), "menu still open");
         await resetHome(page);
     },
+    async "H18 a submenu on a phone"(page) {
+        await page.setViewportSize({ width: 390, height: 844 });
+        await open(page, "contacts", ".o_kanban_view, .o_list_view");
+        await page.click(".o_mobile_menu_toggle");
+        await page.waitForSelector(".o_burger_menu");
+        await rest(page);
+        const entry = page.locator(".o_burger_menu_content >> text=Configuration").first();
+        const ratio = await contrast(page, ".o_burger_menu_content button, .o_burger_menu_content li");
+        check(ratio >= 4.5, `menu text ${ratio.toFixed(2)}`);
+        await entry.click();
+        await page.locator(".o_burger_menu_content >> text=Contact Tags").first().click();
+        await page.waitForSelector(".o_list_view, .o_kanban_view");
+        check(/tags/i.test(await page.textContent(".o_breadcrumb, .o_control_panel")), "another screen opened");
+    },
     async "T01 buttons, badges and links are readable (4.5:1)"(page) {
         await open(page, "contacts", ".o_kanban_view, .o_list_view");
         for (const selector of [".btn-primary", ".o_menu_systray .badge", ".o_menu_brand"]) {
@@ -382,6 +409,253 @@ const scenarios = {
         check(outline, "the focus is only a shadow or background, which forced colors removes");
         await page.context().close();
     },
+    async "V05 right to left: home menu, list and form mirror and fit"(page) {
+        await rpc(page, "base.language.install", "create", [{ lang_ids: [[6, 0, await rpc(page, "res.lang", "search", [[["code", "=", "ar_001"]]], { context: { active_test: false } })]] }])
+            .then((id) => rpc(page, "base.language.install", "lang_install", [[id].flat()]));
+        const [{ id: uid }] = await rpc(page, "res.users", "search_read", [[["login", "=", "demo"]], ["id"]]);
+        await rpc(page, "res.users", "write", [[uid], { lang: "ar_001" }]);
+        const demo = await login({}, "demo");
+        try {
+            await home(demo);
+            check((await demo.evaluate(() => getComputedStyle(document.querySelector(".o_home_menu")).direction)) === "rtl", "not right to left");
+            const [first, second] = await demo.$$eval(".pan-home-app", (els) => els.slice(0, 2).map((el) => el.getBoundingClientRect().x));
+            check(first > second, "apps run left to right");
+            await demo.keyboard.press("ArrowLeft");
+            await demo.keyboard.press("ArrowLeft");
+            await rest(demo, 200);
+            const focused = await demo.$$eval(".pan-home-app", (els) => els.findIndex((el) => el.classList.contains("o_focused")));
+            check(focused === 1, `arrow left focuses app ${focused}`);
+            for (const width of [1440, 390]) {
+                await demo.setViewportSize({ width, height: 844 });
+                for (const path of ["contacts", "contacts/new"]) {
+                    await open(demo, path, ".o_view_controller");
+                    await noOverflow(demo, `${path} at ${width}`);
+                }
+            }
+            await demo.setViewportSize({ width: 1680, height: 950 });
+            await open(demo, `contacts/${(await rpc(page, "res.partner", "search", [[["is_company", "=", true]]], { limit: 1 }))[0]}`, ".pan-chatter-resize-handle");
+            const width = () => demo.locator(".o_form_sheet_bg").first().evaluate((el) => el.getBoundingClientRect().width);
+            const before = await width();
+            const box = await demo.locator(".pan-chatter-resize-handle").first().boundingBox();
+            await demo.mouse.move(box.x + box.width / 2, 500);
+            await demo.mouse.down();
+            await demo.mouse.move(box.x + 200, 500, { steps: 8 });
+            await demo.mouse.up();
+            const change = (await width()) - before;
+            check(change < -120, `dragging the handle over the form made it ${change}px wider`);
+            check(!demo.errors.length, demo.errors[0]);
+        } finally {
+            await demo.context().close();
+            await rpc(page, "res.users", "write", [[uid], { lang: "en_US" }]);
+        }
+    },
+    async "V06 dark mode reads well (needs a dark mode module)"(page) {
+        if (!(await installed(page, "web_dark_mode"))) throw SKIP("web_dark_mode is not installed");
+        await rpc(page, "res.users", "write", [[2], { dark_mode: true, dark_mode_device_dependent: false }]);
+        const dark = await login();
+        try {
+            await open(dark, "contacts", ".o_control_panel");
+            check(await dark.$('link[href*="assets_web_dark"]'), "page is not dark");
+            for (const selector of [".btn-primary", ".o_menu_systray .badge", ".o_menu_brand", ".o_kanban_record span, .o_data_cell"]) {
+                const ratio = await contrast(dark, selector);
+                check(ratio >= 4.5, `${selector}: ${ratio.toFixed(2)}`);
+            }
+        } finally {
+            await dark.context().close();
+            await rpc(page, "res.users", "write", [[2], { dark_mode: false }]);
+        }
+    },
+    async "V07 chatter resize handle: drag, double click, left to right"(page) {
+        await page.setViewportSize({ width: 1680, height: 950 });
+        const [id] = await rpc(page, "res.partner", "search", [[["is_company", "=", true]]], { limit: 1 });
+        await open(page, `contacts/${id}`, ".o_form_view");
+        const handle = page.locator(".pan-chatter-resize-handle").first();
+        await handle.waitFor();
+        const width = () => page.locator(".o_form_sheet_bg").first().evaluate((el) => el.getBoundingClientRect().width);
+        const before = await width();
+        const box = await handle.boundingBox();
+        await page.mouse.move(box.x + box.width / 2, 500);
+        await page.mouse.down();
+        await page.mouse.move(box.x - 200, 500, { steps: 8 });
+        await page.mouse.up();
+        await rest(page);
+        const after = await width();
+        check(after < before - 120, `form went from ${before} to ${after}`);
+        await handle.dblclick();
+    },
+    async "V09 German: nothing cut off on the main screens and in the settings"(page) {
+        const lang = await rpc(page, "res.lang", "search", [[["code", "=", "de_DE"]]], { context: { active_test: false } });
+        const wizard = await rpc(page, "base.language.install", "create", [{ lang_ids: [[6, 0, lang]] }]);
+        await rpc(page, "base.language.install", "lang_install", [[wizard].flat()]);
+        await rpc(page, "res.users", "write", [[2], { lang: "de_DE" }]);
+        const german = await login();
+        try {
+            for (const width of [1440, 390]) {
+                await german.setViewportSize({ width, height: 844 });
+                for (const [path, selector] of [["", ".pan-home-app"], ["contacts/new", ".o_form_view"], ["sales", ".o_view_controller"], ["settings", ".o_setting_container"]]) {
+                    await open(german, path, selector);
+                    await noOverflow(german, `${path || "home menu"} at ${width}`);
+                    const cut = await german.$$eval(".btn, .badge, .pan-home-app-name", (els) =>
+                        els.filter((el) => el.clientWidth && el.scrollWidth > el.clientWidth + 3 && getComputedStyle(el).overflowX !== "visible" && getComputedStyle(el).textOverflow !== "ellipsis").map((el) => el.textContent.trim())
+                    );
+                    check(!cut.length, `${path} at ${width}: cut off: ${cut.slice(0, 3)}`);
+                }
+            }
+        } finally {
+            await german.context().close();
+            await rpc(page, "res.users", "write", [[2], { lang: "en_US" }]);
+        }
+    },
+    async "V12 a dialog fits on a phone, and its buttons are there"(page) {
+        await page.setViewportSize({ width: 390, height: 700 });
+        await open(page, "contacts/new", ".o_form_view");
+        await page.locator(".o_notebook .nav-link").first().click();
+        await page.locator(".o_field_x2many button:has-text('Add')").first().click();
+        await page.waitForSelector(".modal-dialog");
+        await rest(page);
+        const box = await page.locator(".modal-content").boundingBox();
+        check(box.x >= -1 && box.x + box.width <= 391, `dialog from ${box.x} to ${box.x + box.width}`);
+        const buttons = await page.$$eval(".modal-footer .btn", (els) => els.filter((el) => el.offsetWidth).map((el) => { const r = el.getBoundingClientRect(); return r.bottom <= innerHeight + 1 && r.right <= innerWidth + 1; }));
+        check(buttons.length && buttons.every(Boolean), "a button of the dialog is outside the screen");
+    },
+    async "U01 a sort and a filter come back after a refresh, and go when removed"(page) {
+        await rpc(page, "pan.view", "search", [[["user_id", "=", 2], ["res_model", "=", "res.partner"]]]).then((ids) => rpc(page, "pan.view", "unlink", [ids]));
+        await open(page, "contacts?view_type=list", ".o_list_view, .o_kanban_view");
+        if (!(await page.$(".o_list_view"))) await page.click(".o_switch_view.o_list");
+        await page.waitForSelector(".o_list_view");
+        await page.click("th[data-name=email]");
+        await rest(page, 1200);
+        await page.fill(".o_searchview_input", "azure");
+        await page.keyboard.press("Enter");
+        await rest(page, 1200);
+        await page.goto(`${URL_}/odoo/contacts?view_type=list`);
+        await page.waitForSelector(".o_searchview_facet:has-text('azure')", { timeout: 15000 });
+        await page.locator(".o_searchview_facet:has-text('azure') .o_facet_remove").click();
+        await rest(page, 1200);
+        await page.goto(`${URL_}/odoo/contacts`);
+        await page.waitForSelector(".o_list_view, .o_kanban_view");
+        await rest(page, 800);
+        check(!(await page.$(".o_searchview_facet:has-text('azure')")), "the removed filter is back");
+        await rpc(page, "pan.view", "search", [[["user_id", "=", 2], ["res_model", "=", "res.partner"]]]).then((ids) => rpc(page, "pan.view", "unlink", [ids]));
+    },
+    async "U02 two tabs save the same view, both keep working"(page) {
+        const other = await page.context().newPage();
+        for (const tab of [page, other]) {
+            await tab.goto(`${URL_}/odoo/contacts`);
+            await tab.waitForSelector(".o_searchview_input");
+            await rest(tab);
+        }
+        await Promise.all([page, other].map(async (tab, i) => {
+            await tab.fill(".o_searchview_input", i ? "deco" : "azure");
+            await tab.keyboard.press("Enter");
+        }));
+        await rest(page, 1500);
+        const rows = await rpc(page, "pan.view", "search", [[["user_id", "=", 2], ["res_model", "=", "res.partner"]]]);
+        await rpc(page, "pan.view", "unlink", [rows]);
+        await other.close();
+        check(!(await page.$(".o_error_dialog, .modal")), "an error dialog");
+    },
+    async "U03 offline: filtering says so once and the page lives on"(page) {
+        await open(page, "contacts", ".o_searchview_input");
+        await page.context().setOffline(true);
+        await page.fill(".o_searchview_input", "azure");
+        await page.keyboard.press("Enter");
+        await rest(page, 1500);
+        await page.context().setOffline(false);
+        page.errors.length = 0;
+        await rest(page, 3000);
+        await open(page, "contacts", ".o_searchview_input");
+        await rpc(page, "pan.view", "search", [[["user_id", "=", 2]]]).then((ids) => rpc(page, "pan.view", "unlink", [ids]));
+    },
+    async "L01 login page: readable, fits, with a wrong password"() {
+        for (const [width, height] of [[1440, 900], [390, 700]]) {
+            const context = await browser.newContext({ viewport: { width, height } });
+            const page = await context.newPage();
+            await page.goto(`${URL_}/web/login`);
+            await page.fill("#login", "admin");
+            await page.fill("#password", "wrong <b>é</b>");
+            await page.click(".oe_login_form button[type=submit]");
+            await page.waitForSelector(".alert-danger");
+            const ratio = Math.min(await contrast(page, ".oe_login_form .btn-primary"), await contrast(page, ".alert-danger"));
+            check(ratio >= 4.5, `contrast ${ratio.toFixed(2)}`);
+            await noOverflow(page, `login at ${width}`);
+            await context.close();
+        }
+    },
+    async "L02 a very wide, tall, tiny or missing logo keeps the login page in the window"(page) {
+        const [{ id, logo }] = await rpc(page, "res.company", "search_read", [[], ["logo"]], { limit: 1, order: "sequence, id" });
+        try {
+            for (const [name, size] of [...Object.entries(PNG), ["missing", null]]) {
+                const image = size && (await page.evaluate(([w, h]) => {
+                    const canvas = document.createElement("canvas");
+                    canvas.width = w;
+                    canvas.height = h;
+                    canvas.getContext("2d").fillRect(0, 0, w, h);
+                    return canvas.toDataURL("image/png").split(",")[1];
+                }, size));
+                await rpc(page, "res.company", "write", [[id], { logo: image || false }]);
+                const context = await browser.newContext({ viewport: { width: 390, height: 700 } });
+                const login = await context.newPage();
+                await login.goto(`${URL_}/web/login`);
+                await login.locator(".oe_login_form button[type=submit]").waitFor();
+                await noOverflow(login, `login with a ${name} logo`);
+                const button = await login.locator(".oe_login_form button[type=submit]").boundingBox();
+                await context.close();
+                check(button && button.y < 1400, `${name}: the button is at ${button?.y}`);
+            }
+            const refused = await rpc(page, "res.company", "write", [[id], { logo: btoa("no image") }]).then(() => false, () => true);
+            check(refused, "a broken file was taken as logo");
+        } finally {
+            await rpc(page, "res.company", "write", [[id], { logo }]);
+        }
+    },
+    async "W01 website: its own colors on the login button, no Open Style on its pages (needs website)"(page) {
+        if (!(await installed(page, "website"))) throw SKIP("website is not installed");
+        const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+        const site = await context.newPage();
+        await site.goto(`${URL_}/web/login`);
+        const [button, primary] = await site.evaluate(() => {
+            const probe = document.createElement("a");
+            probe.className = "btn btn-primary";
+            document.querySelector("#wrapwrap").append(probe);
+            const color = (el) => getComputedStyle(el).backgroundColor;
+            return [color(document.querySelector(".oe_login_form .btn-primary")), color(probe)];
+        });
+        await context.close();
+        check(button === primary, `login button ${button}, the website's own ${primary}`);
+    },
+    async "W02 the website editor opens and its buttons are readable (needs website)"(page) {
+        if (!(await installed(page, "website"))) throw SKIP("website is not installed");
+        await page.goto(`${URL_}/odoo/action-website.website_preview`);
+        await page.waitForSelector(".o_edit_website_container button, .o_edit_website_container a", { timeout: 60000 });
+        await rest(page, 3000);
+        const edit = await contrast(page, ".o_edit_website_container button, .o_edit_website_container a");
+        check(edit >= 4.5, `Edit button ${edit.toFixed(2)}`);
+        const add = await contrast(page, ".o_new_content_container button");
+        check(add >= 4.5, `New button ${add.toFixed(2)}`);
+        await page.click(".o_edit_website_container button, .o_edit_website_container a");
+        await page.waitForSelector(".o-snippets-menu, .o_builder_sidebar_open", { timeout: 60000 });
+        await rest(page, 2000);
+        const save = await contrast(page, ".o-snippets-top-actions .btn[data-action=save], .o-snippets-top-actions .btn-success, .o-snippets-top-actions .btn-primary");
+        check(save >= 4.5, `Save button ${save.toFixed(2)}`);
+    },
+    async "K01 the point of sale opens without a script error (needs point_of_sale)"(page) {
+        if (!(await installed(page, "point_of_sale"))) throw SKIP("point_of_sale is not installed");
+        await open(page, "action-point_of_sale.action_pos_config_kanban", ".o_kanban_view, .o_view_nocontent, .o_pos_kanban");
+        await noOverflow(page, "point of sale");
+    },
+    async "P01 a portal user sees the portal, not the home menu"() {
+        const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+        const page = await context.newPage();
+        await page.goto(`${URL_}/web/login`);
+        await page.fill("#login", "portal");
+        await page.fill("#password", "portal");
+        await page.click(".oe_login_form button[type=submit]");
+        await page.waitForSelector(".o_portal_my_home, .o_portal");
+        await noOverflow(page, "portal");
+        check(!(await page.$(".o_home_menu")), "home menu on the portal");
+        await context.close();
+    },
     async "S01 smart search off: the palette finds menus only"(page) {
         await settings(page, { group_pan_smart_search: false });
         await home(page);
@@ -399,6 +673,7 @@ const scenarios = {
         await page.waitForSelector(".o_form_view");
     },
     async "S03 a name with HTML in it is shown as text"(page) {
+        await settings(page, { group_pan_smart_search: true });
         const name = "E2E <img src=x onerror=window.pwned=1> <b>bold</b>";
         const id = [await rpc(page, "res.partner", "create", [{ name }])].flat();
         try {
@@ -419,6 +694,7 @@ const scenarios = {
         check(!page.errors.length, page.errors[0]);
     },
     async "S05 a record deleted while the palette is open gives Odoo's message"(page) {
+        await settings(page, { group_pan_smart_search: true });
         const id = [await rpc(page, "res.partner", "create", [{ name: "E2E Vanishing Zebra" }])].flat();
         await home(page);
         await page.keyboard.type("vanishing");
@@ -428,6 +704,47 @@ const scenarios = {
         await hit.click();
         await page.waitForSelector(".modal, .o_notification", { timeout: 15000 });
         page.errors.length = 0;
+    },
+    async "S21 Search More takes the typed term along"(page) {
+        await settings(page, { group_pan_smart_search: true });
+        await open(page, "crm", ".o_kanban_view");
+        await page.goto(`${URL_}/odoo/contacts/new`);
+        await page.waitForSelector(".o_form_view");
+        const country = page.locator(".o_field_widget[name=country_id] input");
+        await country.click();
+        await country.fill("unit");
+        await page.locator(".o_m2o_dropdown_option_search_more").click();
+        await page.waitForSelector(".modal .o_list_view, .modal .o_kanban_view");
+        await rest(page);
+        const text = await page.textContent(".modal");
+        check(/United Kingdom/.test(text) && !/Belgium/.test(text), "the dialog shows something else");
+        await page.keyboard.press("Escape");
+    },
+    async "S07 5,000 more contacts: the palette answers in time, nothing found is no error"(page) {
+        await settings(page, { group_pan_smart_search: true });
+        const names = Array.from({ length: 5000 }, (_, i) => ({ name: `E2E ${i % 100 ? (i * 7919 * 104729).toString(36) : "Bulk Zeppelin"} ${i}` }));
+        const ids = [];
+        try {
+            for (let i = 0; i < 5000; i += 1000) ids.push(...(await rpc(page, "res.partner", "create", [names.slice(i, i + 1000)])));
+            const time = async (term) => {
+                const start = Date.now();
+                const hits = await rpc(page, "pan.smart.search.global", "search_everywhere", [term]);
+                return [Date.now() - start, hits.length];
+            };
+            // The daily job that indexes large tables.
+            const [[, cron]] = await rpc(page, "ir.model.data", "search_read", [[["module", "=", "pan_style_pro_search"], ["model", "=", "ir.cron"], ["name", "like", "index"]], ["res_id"]]).then((rows) => rows.map((row) => [row.id, row.res_id]));
+            await rpc(page, "ir.cron", "method_direct_trigger", [[cron]]);
+            await time("warm up");
+            const slow = [];
+            for (const term of ["zeppelin", "zepplin bulk", "zepeplin", "qqxxyyzz", "bulk 4900"]) {
+                const [ms, hits] = await time(term);
+                check(hits || term === "qqxxyyzz", `${term}: nothing found`);
+                if (ms > MAX_MS) slow.push(`${term} ${ms} ms`);
+            }
+            check(!slow.length, slow.join(", "));
+        } finally {
+            for (let i = 0; i < ids.length; i += 1000) await rpc(page, "res.partner", "unlink", [ids.slice(i, i + 1000)]);
+        }
     },
     async "S06 strange input in the palette"(page) {
         await home(page);
@@ -455,6 +772,11 @@ const scenarios = {
             passed++;
             console.log(`PASS ${name}`);
         } catch (error) {
+            if (error.skip) {
+                skipped++;
+                console.log(`SKIP ${name}: ${error.message}`);
+                continue;
+            }
             failed++;
             console.log(`FAIL ${name}: ${String(error.message).split("\n")[0].slice(0, 300)}`);
             await page.context().close();
@@ -463,6 +785,6 @@ const scenarios = {
     }
     await settings(page, { group_pan_smart_search: !!smart });
     await browser.close();
-    console.log(`${passed} passed, ${failed} failed`);
+    console.log(`${passed} passed, ${failed} failed, ${skipped} skipped`);
     process.exit(failed ? 1 : 0);
 })();

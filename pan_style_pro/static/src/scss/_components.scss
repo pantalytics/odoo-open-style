@@ -150,3 +150,9 @@ select.form-select {
   color: var(--pan-accent) !important;
   background-color: rgba(var(--pan-accent-rgb), 0.08) !important;
 }
+
+// "Loading" in the corner: Odoo purple otherwise
+.o_loading_indicator {
+  background-color: var(--pan-accent);
+  color: var(--pan-accent-foreground);
+}

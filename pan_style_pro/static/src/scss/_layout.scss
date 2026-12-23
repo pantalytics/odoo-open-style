@@ -60,6 +60,20 @@
       }
     }
 
+    // Edit and New on the website preview: grey on Odoo's blue and purple
+    // otherwise (2:1 and 3:1).
+    .btn.o-website-btn-custo-primary {
+      &, &:hover {
+        background-color: var(--pan-accent) !important;
+        color: var(--pan-accent-foreground) !important;
+      }
+    }
+
+    .btn.o-website-btn-custo-secondary {
+      background-color: transparent !important;
+      color: var(--pan-text) !important;
+    }
+
     // Counters (messages, activities) took the muted colour of their button
     // on Odoo's green: 2.9:1.
     .badge {

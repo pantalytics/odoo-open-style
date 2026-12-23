@@ -1,6 +1,7 @@
 // Pantalytics login page overrides
 // web.assets_frontend loads on every website and portal page, so each rule
-// is scoped to the login card (.o_database_list) or the body that holds it.
+// is scoped to the login card (.o_database_list) or the body that holds it. A
+// website has no such card: its login page keeps the website's own colors.
 
 :root {
   --pan-accent:       #5b58d8;
@@ -15,7 +16,6 @@ body:has(.o_database_list) {
   background: linear-gradient(135deg, #f5f5f5 0%, #ededff 100%) !important;
 }
 
-.oe_login_form,
 .o_database_list {
   .btn-primary {
     background-color: var(--pan-accent) !important;
