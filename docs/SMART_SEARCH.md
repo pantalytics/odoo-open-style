@@ -328,8 +328,8 @@ Measured server-side.
 
 | Data | Standard, 1 word | Smart |
 |---|---|---|
-| 10,806 products (JMB) | 35 ms | 129 ms (3 words, 7 fields) |
-| 5,123 contacts (JMB) | 10 ms | 102 ms (2 words, 8 fields) |
+| 10,806 products (customer database) | 35 ms | 129 ms (3 words, 7 fields) |
+| 5,123 contacts (customer database) | 10 ms | 102 ms (2 words, 8 fields) |
 | 500,000 contacts, no trigram index | 106 ms | 261 ms literal; typo match **563 ms per word** |
 | 500,000 contacts, trigram index on the name | 1 ms | typo match **7 ms** |
 
