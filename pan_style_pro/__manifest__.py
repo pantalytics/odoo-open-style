@@ -1,6 +1,6 @@
 {
     "name": "Open Style",
-    "version": "19.0.1.13.9",
+    "version": "19.0.1.15.1",
     "images": ["static/description/banner.png"],
     "summary": "Modern Pantalytics brand theme for Odoo backend",
     "description": """
@@ -21,6 +21,13 @@
         "web.assets_frontend": [
             "pan_style_pro/static/src/scss/_fonts.scss",
             "pan_style_pro/static/src/scss/_login.scss",
+        ],
+        # Read only where something draws Odoo dark: Enterprise, or a dark mode
+        # module on Community (OCA's web_dark_mode).
+        "web.assets_web_dark": [
+            "pan_style_pro/static/src/scss/_tokens.dark.scss",
+            "pan_style_pro/static/src/scss/_tags.dark.scss",
+            "pan_style_pro/static/src/scss/_components.dark.scss",
         ],
         "web.assets_backend": [
             "pan_style_pro/static/src/scss/_tokens.scss",
@@ -67,6 +74,7 @@
         ],
     },
     "post_init_hook": "_cleanup_stale_fields",
+    "uninstall_hook": "_uninstall_hook",
     "installable": True,
     "application": False,
     "auto_install": False,

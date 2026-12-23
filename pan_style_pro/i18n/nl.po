@@ -163,3 +163,147 @@ msgstr "Deze kaarten hebben geen tekst"
 #: code:addons/pan_style_pro/static/src/js/pan_detail.js:0
 msgid "Detail: %s"
 msgstr "Detail: %s"
+
+#. module: pan_style_pro
+#. odoo-javascript
+#: code:addons/pan_style_pro/static/src/xml/home_menu_community.xml:0
+msgid "Type to search apps"
+msgstr "Typ om apps te zoeken"
+
+#. module: pan_style_pro
+#. odoo-javascript
+#: code:addons/pan_style_pro/static/src/xml/home_menu_community.xml:0
+msgid "Search"
+msgstr "Zoeken"
+
+#. module: pan_style_pro
+#. odoo-javascript
+#: code:addons/pan_style_pro/static/src/xml/home_menu_community.xml:0
+msgid "hidden app(s)"
+msgstr "verborgen app(s)"
+
+#. module: pan_style_pro
+#. odoo-javascript
+#: code:addons/pan_style_pro/static/src/xml/home_menu_community.xml:0
+msgid "Show app"
+msgstr "App tonen"
+
+#. module: pan_style_pro
+#. odoo-javascript
+#: code:addons/pan_style_pro/static/src/xml/home_menu_community.xml:0
+msgid "Hide app"
+msgstr "App verbergen"
+
+#. module: pan_style_pro
+#. odoo-javascript
+#: code:addons/pan_style_pro/static/src/xml/home_menu_community.xml:0
+msgid "Home Menu"
+msgstr "Startmenu"
+
+#. module: pan_style_pro
+#: model_terms:ir.ui.view,arch_db:pan_style_pro.res_config_settings_view_form
+msgid "Colors"
+msgstr "Kleuren"
+
+#. module: pan_style_pro
+#: model_terms:ir.ui.view,arch_db:pan_style_pro.res_config_settings_view_form
+msgid "Fine-tuning"
+msgstr "Fijnafstelling"
+
+#. module: pan_style_pro
+#: model_terms:ir.ui.view,arch_db:pan_style_pro.res_config_settings_view_form
+msgid "Light"
+msgstr "Licht"
+
+#. module: pan_style_pro
+#: model_terms:ir.ui.view,arch_db:pan_style_pro.res_config_settings_view_form
+msgid "Dark"
+msgstr "Donker"
+
+#. module: pan_style_pro
+#: model_terms:ir.ui.view,arch_db:pan_style_pro.res_config_settings_view_form
+msgid "Accent"
+msgstr "Accent"
+
+#. module: pan_style_pro
+#: model_terms:ir.ui.view,arch_db:pan_style_pro.res_config_settings_view_form
+msgid "Accent Hover"
+msgstr "Accent bij aanwijzen"
+
+#. module: pan_style_pro
+#: model_terms:ir.ui.view,arch_db:pan_style_pro.res_config_settings_view_form
+msgid "Background"
+msgstr "Achtergrond"
+
+#. module: pan_style_pro
+#: model_terms:ir.ui.view,arch_db:pan_style_pro.res_config_settings_view_form
+msgid "Surface"
+msgstr "Vlak"
+
+#. module: pan_style_pro
+#: model_terms:ir.ui.view,arch_db:pan_style_pro.res_config_settings_view_form
+msgid "Text"
+msgstr "Tekst"
+
+#. module: pan_style_pro
+#: model_terms:ir.ui.view,arch_db:pan_style_pro.res_config_settings_view_form
+msgid "Navbar"
+msgstr "Navigatiebalk"
+
+#. module: pan_style_pro
+#: model_terms:ir.ui.view,arch_db:pan_style_pro.res_config_settings_view_form
+msgid "Muted Text"
+msgstr "Gedempte tekst"
+
+#. module: pan_style_pro
+#: model_terms:ir.ui.view,arch_db:pan_style_pro.res_config_settings_view_form
+msgid "Border"
+msgstr "Rand"
+
+#. module: pan_style_pro
+#: model_terms:ir.ui.view,arch_db:pan_style_pro.res_config_settings_view_form
+msgid "Strong Border"
+msgstr "Sterke rand"
+
+#. module: pan_style_pro
+#: model_terms:ir.ui.view,arch_db:pan_style_pro.res_config_settings_view_form
+msgid "Navbar Border"
+msgstr "Rand navigatiebalk"
+
+#. module: pan_style_pro
+#. odoo-python
+#: code:addons/pan_style_pro/models/res_config_settings.py:0
+msgid "%(setting)s: \"%(value)s\" is not a color. Use #5b58d8 or rgba(0, 0, 0, 0.1)."
+msgstr "%(setting)s: \"%(value)s\" is geen kleur. Gebruik #5b58d8 of rgba(0, 0, 0, 0.1)."
+
+#. module: pan_style_pro
+#: model_terms:ir.ui.view,arch_db:pan_style_pro.res_config_settings_view_form
+msgid "Reset"
+msgstr "Herstellen"
+
+#. module: pan_style_pro
+#: model_terms:ir.ui.view,arch_db:pan_style_pro.res_config_settings_view_form
+msgid "Reset to Defaults"
+msgstr "Standaardwaarden herstellen"
+
+#. module: pan_style_pro
+#: model_terms:ir.ui.view,arch_db:pan_style_pro.res_config_settings_view_form
+msgid "About"
+msgstr "Over"
+
+#. module: pan_style_pro
+#: model_terms:ir.ui.view,arch_db:pan_style_pro.res_config_settings_view_form
+msgid "Documentation"
+msgstr "Documentatie"
+
+#. module: pan_style_pro
+#. odoo-python
+#: code:addons/pan_style_pro/models/res_config_settings.py:0
+msgid "%(setting)s: \"%(value)s\" is see-through. Use a solid color, such as #5b58d8."
+msgstr "%(setting)s: \"%(value)s\" is doorzichtig. Gebruik een dekkende kleur, zoals #5b58d8."
+
+#. module: pan_style_pro
+#. odoo-python
+#: code:addons/pan_style_pro/models/res_config_settings.py:0
+msgid "Only an administrator can change these settings."
+msgstr "Alleen een beheerder kan deze instellingen wijzigen."

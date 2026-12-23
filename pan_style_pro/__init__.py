@@ -49,3 +49,9 @@ def _cleanup_stale_fields(env):
                     "[Pan Style Pro] Could not remove field %s: %s",
                     field.name, e,
                 )
+
+
+def _uninstall_hook(env):
+    """Leave standard Odoo behind: the colour settings are system parameters,
+    which nothing removes with the module."""
+    env["ir.config_parameter"].sudo().search([("key", "=like", r"pan\_style\_pro.%")]).unlink()

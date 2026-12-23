@@ -17,7 +17,8 @@ class ResConfigSettings(models.TransientModel):
 
     def set_values(self):
         super().set_values()
+        # On or off, for what open pages read back into the cache meanwhile.
+        self.env.ref("pan_style_pro_search.ir_cron_smart_search_indexes")._trigger()
         if self.group_pan_smart_search:
-            self.env.ref("pan_style_pro_search.ir_cron_smart_search_indexes")._trigger()
             self.env.ref("pan_style_pro_search.ir_cron_smart_search_usage")._trigger()
             self.env.ref("pan_style_pro_search.ir_cron_smart_search_content")._trigger()

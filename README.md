@@ -20,7 +20,7 @@ No third-party CSS framework. No overrides that break on update. Just tokens and
 |---|---|
 | **Typography** | Murecho, the brand's one typeface, self-hosted |
 | **Colors** | Full `--pan-*` token system for light and dark mode |
-| **Dark mode** | Proper dark tokens via `web.assets_web_dark` — uses Odoo's built-in toggle (Enterprise) |
+| **Dark mode** | Proper dark tokens via `web.assets_web_dark` — uses Odoo's built-in toggle (Enterprise), or a dark mode module on Community such as OCA's `web_dark_mode` |
 | **Navbar** | Clean white navbar with accent highlights, command palette search bar |
 | **Search bar** | Navbar search opens Odoo's command palette (⌘K) — works on both editions |
 | **Apps dropdown** | App icons visible in the dropdown menu |
@@ -93,7 +93,7 @@ On Enterprise, `pan_style_pro_enterprise` auto-installs for home menu and dark m
 | Module | Depends | auto_install | Purpose |
 |---|---|---|---|
 | `pan_style_pro` | `web` | No | All base styling, navbar search, app icons |
-| `pan_style_pro_enterprise` | `pan_style_pro`, `web_enterprise` | Yes | Home menu, dark mode tokens |
+| `pan_style_pro_enterprise` | `pan_style_pro`, `web_enterprise` | Yes | Home menu, dark mode order |
 | `pan_style_pro_search` | `pan_style_pro`, `mail` | Yes | Smart search in every search bar and dropdown: separate words in any order, typo tolerance, best match first, also in descriptions and the chatter. Off by default; switch on in Settings > Open Style > Search. See [docs/SMART_SEARCH.md](docs/SMART_SEARCH.md). |
 
 ---

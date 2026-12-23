@@ -1,6 +1,6 @@
 {
     "name": "Open Style Search",
-    "version": "19.0.2.6.4",
+    "version": "19.0.2.8.1",
     "summary": "Google-style search in every Odoo model: words in any order, typos, best match first",
     "description": """
         Adds "Smart search" as the first option of every search bar, search
@@ -37,6 +37,7 @@
             "pan_style_pro_search/static/src/scss/_kanban_snippet.scss",
         ],
     },
+    "uninstall_hook": "_uninstall_hook",
     "installable": True,
     "auto_install": True,
     "application": False,

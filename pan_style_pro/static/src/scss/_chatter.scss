@@ -169,11 +169,15 @@ body.pan-resizing {
 .o-mail-Chatter-logNote.btn-primary {
   background-color: var(--pan-accent) !important;
   border-color: var(--pan-accent) !important;
+  color: var(--pan-accent-foreground) !important;
 
   &:hover,
-  &:focus {
+  &:focus,
+  &:active,
+  &.active {
     background-color: var(--pan-accent-hover) !important;
     border-color: var(--pan-accent-hover) !important;
+    color: var(--pan-accent-hover-foreground) !important;
   }
 }
 
@@ -224,9 +228,13 @@ body.pan-resizing {
 // Send button in composer — accent
 .o-mail-Composer-actions .o-mail-Composer-send {
   background-color: var(--pan-accent) !important;
+  color: var(--pan-accent-foreground) !important;
 
-  &:hover {
+  &:hover,
+  &:focus,
+  &:active {
     background-color: var(--pan-accent-hover) !important;
+    color: var(--pan-accent-hover-foreground) !important;
   }
 }
 

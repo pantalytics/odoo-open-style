@@ -19,7 +19,7 @@
   &.active {
     background-color: var(--pan-accent-hover) !important;
     border-color: var(--pan-accent-hover) !important;
-    color: var(--pan-accent-foreground) !important;
+    color: var(--pan-accent-hover-foreground) !important;
     box-shadow: 0 0 0 3px rgba(var(--pan-accent-rgb), 0.25) !important;
   }
 }
@@ -149,4 +149,10 @@ select.form-select {
 .o_menu_sections .o_nav_entry:focus {
   color: var(--pan-accent) !important;
   background-color: rgba(var(--pan-accent-rgb), 0.08) !important;
+}
+
+// "Loading" in the corner: Odoo purple otherwise
+.o_loading_indicator {
+  background-color: var(--pan-accent);
+  color: var(--pan-accent-foreground);
 }
