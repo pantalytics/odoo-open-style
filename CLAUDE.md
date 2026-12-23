@@ -24,7 +24,7 @@ Gives Odoo a modern, consumer-grade look and feel (think Linear/Vercel) using th
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for full details.
 
 - Design tokens via CSS custom properties (`--pan-*`) on `:root`
-- Dark mode tokens in `pan_style_pro_enterprise` via `web.assets_web_dark` bundle
+- Dark mode partials (`_x.dark.scss`) in `pan_style_pro`, in the `web.assets_web_dark` bundle: Enterprise reads it, and so does a dark mode module on Community (OCA `web_dark_mode`). `pan_style_pro_enterprise` moves them behind Enterprise's own dark styles
 - SCSS partials in `pan_style_pro/static/src/scss/`
 - OWL patches in `pan_style_pro/static/src/js/patches/`
 - Asset registration via `__manifest__.py` `assets` dict (no separate `assets.xml`)
@@ -34,7 +34,7 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for full details.
 | Module | Depends | auto_install | Purpose |
 |---|---|---|---|
 | `pan_style_pro` | `web` | No | All Community-compatible styling, navbar search bar, app icons |
-| `pan_style_pro_enterprise` | `pan_style_pro`, `web_enterprise` | **Yes** | Home menu patch, dark mode tokens |
+| `pan_style_pro_enterprise` | `pan_style_pro`, `web_enterprise` | **Yes** | Home menu patch, dark mode after Enterprise's own |
 | `pan_style_pro_knowledge` | `pan_style_pro_enterprise`, `website_knowledge` | **Yes** | Public Knowledge sidebar: a caret only on pages with children. One JSON route, one OWL patch, one template extension |
 | `pan_style_pro_search` | `pan_style_pro`, `mail` | **Yes** | Smart search in every model: words in any order, typos (pg_trgm), best match first. Fields come from each model's search view; descriptions and chatter through a full-text index. Off until switched on in Settings > Open Style. See [docs/SMART_SEARCH.md](docs/SMART_SEARCH.md) |
 

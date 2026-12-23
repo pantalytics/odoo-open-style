@@ -16,41 +16,64 @@ const PAN_TOKEN_MAP = {
     navbar_border_color: "--pan-navbar-border",
 };
 
-// "#5b58d8" -> "91, 88, 216", for the --pan-accent-rgb tints; null otherwise.
-function _hexToRgb(value) {
-    const match = /^#([0-9a-f]{6})$/i.exec((value || "").trim());
-    if (!match) return null;
-    const n = parseInt(match[1], 16);
-    return `${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}`;
+/** [r, g, b] of a CSS colour, or null when the browser does not know it. */
+function parseColor(value) {
+    if (!value || !CSS.supports("color", value)) {
+        return null;
+    }
+    const probe = document.createElement("span");
+    probe.style.color = value;
+    document.documentElement.append(probe);
+    const channels = getComputedStyle(probe).color.match(/[\d.]+/g);
+    probe.remove();
+    return channels?.length >= 3 ? channels.slice(0, 3).map(Number) : null;
 }
 
-function _isDarkMode() {
-    // Odoo sets color-scheme: dark on .o_web_client in dark mode
-    const cs = getComputedStyle(document.documentElement).colorScheme;
-    if (cs === "dark") return true;
-    // Fallback: check the color_scheme cookie
-    return document.cookie.split(";").some(
-        (c) => c.trim().startsWith("color_scheme=dark")
-    );
+function luminance(rgb) {
+    const [r, g, b] = rgb.map((channel) => {
+        const c = channel / 255;
+        return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+/** White or the brand's dark teal: whichever reads best on the accent. */
+export function accentForeground(rgb) {
+    const accent = luminance(rgb);
+    const onWhite = 1.05 / (accent + 0.05);
+    const onDark = (accent + 0.05) / (luminance([0, 29, 33]) + 0.05);
+    return onWhite >= 4.5 || onWhite >= onDark ? "#ffffff" : "#001d21";
+}
+
+/**
+ * Is this page drawn with the dark stylesheet? Asked of the stylesheet
+ * itself: a color_scheme cookie left behind by Odoo Enterprise says "dark"
+ * on a Community that has no dark mode, and white text on white is no page.
+ */
+function isDarkMode() {
+    return !!document.querySelector('link[href*="assets_web_dark"]');
 }
 
 const panStyleService = {
     start() {
-        const isDark = _isDarkMode();
-        const style = isDark ? session.pan_style_dark : session.pan_style;
+        const style = isDarkMode() ? session.pan_style_dark : session.pan_style;
         if (!style) return;
 
         const root = document.documentElement;
         for (const [key, cssVar] of Object.entries(PAN_TOKEN_MAP)) {
             const value = style[key];
-            if (value) {
+            // A custom property takes any text, and a colour that is none
+            // would blank every rule that reads it.
+            if (value && CSS.supports("color", value)) {
                 root.style.setProperty(cssVar, value);
             }
         }
-        // Tints (hover, active, focus rings) follow a custom accent too.
-        const accentRgb = _hexToRgb(style.accent_color);
-        if (accentRgb) {
-            root.style.setProperty("--pan-accent-rgb", accentRgb);
+        // Tints (hover, active, focus rings) and the text on an accent fill
+        // follow a custom accent too.
+        const accent = parseColor(style.accent_color);
+        if (accent) {
+            root.style.setProperty("--pan-accent-rgb", accent.join(", "));
+            root.style.setProperty("--pan-accent-foreground", accentForeground(accent));
         }
     },
 };

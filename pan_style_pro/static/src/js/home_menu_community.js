@@ -1,10 +1,24 @@
 /** @odoo-module **/
 
 import { Component, useState, useRef, onMounted, onWillUnmount } from "@odoo/owl";
-import { useService } from "@web/core/utils/hooks";
+import { useBus, useService } from "@web/core/utils/hooks";
 import { useHotkey } from "@web/core/hotkeys/hotkey_hook";
 import { useSortable } from "@web/core/utils/sortable_owl";
+import { localization } from "@web/core/l10n/localization";
 import { user } from "@web/core/user";
+
+// The size of the menu on an app, to keep it inside the window.
+const CONTEXT_MENU_WIDTH = 180;
+const CONTEXT_MENU_HEIGHT = 48;
+
+/**
+ * What an app is remembered by (order, hidden): its xmlid. A menu an
+ * administrator made by hand has none, and several of those must not count as
+ * one app.
+ */
+export function appKey(app) {
+    return app.xmlid || `menu-${app.id}`;
+}
 
 export class HomeMenuCommunity extends Component {
     static template = "pan_style_pro.HomeMenuCommunity";
@@ -13,20 +27,27 @@ export class HomeMenuCommunity extends Component {
     };
 
     setup() {
+        this.appKey = appKey;
         this.menus = useService("menu");
         this.command = useService("command");
         this.homeMenu = useService("home_menu");
         this.inputRef = useRef("input");
-        this.rootRef = useRef("root");
+        this.appsRef = useRef("root");
 
         // Make apps reactive so drag reorder triggers re-render
         // Apply saved order from homemenu_config if available
         this._apps = useState(this._applyInitialOrder(this.props.apps));
 
+        // Odoo draws from the menus it kept in the browser and fetches them
+        // again behind that: a new app or a changed right shows when they are in.
+        useBus(this.env.bus, "MENUS:APP-CHANGED", () => {
+            this._apps.splice(0, this._apps.length, ...this._applyInitialOrder(this.menus.getApps()));
+        });
+
         // Drag-and-drop reordering (same as Enterprise)
         useSortable({
             enable: () => true,
-            ref: this.rootRef,
+            ref: this.appsRef,
             elements: ".o_draggable",
             cursor: "move",
             delay: 500,
@@ -44,23 +65,28 @@ export class HomeMenuCommunity extends Component {
             hiddenXmlids: this._readHiddenXmlids(),
         });
 
-        // Register hotkeys
-        useHotkey("Escape", () => this.homeMenu.toggle(false));
-        useHotkey("ArrowDown", () => this._navigate("down"), {
-            allowRepeat: true,
+        // Hotkeys, only while the keyboard is on the app grid. Tab is the
+        // browser's own: apps, hidden apps and the navbar stay in reach, and
+        // Enter on a button of the navbar presses that button.
+        useHotkey("Escape", () => {
+            if (this.state.contextMenu.visible) {
+                this._closeContextMenu();
+            } else {
+                this.homeMenu.toggle(false);
+            }
         });
-        useHotkey("ArrowUp", () => this._navigate("up"), {
-            allowRepeat: true,
-        });
-        useHotkey("ArrowLeft", () => this._navigate("left"), {
-            allowRepeat: true,
-        });
-        useHotkey("ArrowRight", () => this._navigate("right"), {
-            allowRepeat: true,
-        });
-        useHotkey("Enter", () => this._selectFocused());
-        useHotkey("Tab", () => this._navigate("next"), {
-            allowRepeat: true,
+        const onGrid = (target) =>
+            target === document.body || target === this.inputRef.el || !!target?.closest?.(".pan-home-app");
+        for (const [key, dir] of [
+            ["ArrowDown", "down"],
+            ["ArrowUp", "up"],
+            ["ArrowLeft", localization.direction === "rtl" ? "right" : "left"],
+            ["ArrowRight", localization.direction === "rtl" ? "left" : "right"],
+        ]) {
+            useHotkey(key, () => this._navigate(dir), { allowRepeat: true, isAvailable: onGrid });
+        }
+        useHotkey("Enter", () => this._selectFocused(), {
+            isAvailable: (target) => onGrid(target) && this.state.focusedIndex !== null,
         });
 
         onMounted(() => {
@@ -72,6 +98,7 @@ export class HomeMenuCommunity extends Component {
         });
 
         onWillUnmount(() => {
+            this._closeContextMenu();
             // Sync service state — we're being replaced by an app action
             this.homeMenu._setHasHomeMenu(false);
         });
@@ -98,7 +125,6 @@ export class HomeMenuCommunity extends Component {
         const cols = this.maxColumns;
         switch (dir) {
             case "right":
-            case "next":
                 idx = idx >= last ? 0 : idx + 1;
                 break;
             case "left":
@@ -119,6 +145,19 @@ export class HomeMenuCommunity extends Component {
                 break;
         }
         this.state.focusedIndex = Math.min(idx, last);
+        const el = this.appsRef.el?.children[this.state.focusedIndex];
+        el?.scrollIntoView({ block: "nearest" });
+        if (document.activeElement?.closest(".pan-home-app")) {
+            // Tab had put the browser's focus on an app: take it along.
+            el?.querySelector(".pan-home-app")?.focus();
+        }
+    }
+
+    /** Typing anywhere on the grid searches, also after Tab moved to an app. */
+    onAppKeydown(ev) {
+        if (ev.key.length === 1 && ev.key !== " " && !ev.ctrlKey && !ev.metaKey && !ev.altKey) {
+            this.inputRef.el?.focus({ preventScroll: true });
+        }
     }
 
     _selectFocused() {
@@ -157,12 +196,12 @@ export class HomeMenuCommunity extends Component {
         }
         if (!Array.isArray(savedOrder) || !savedOrder.length) return [...apps];
 
-        const appsByXmlid = Object.fromEntries(apps.map((a) => [a.xmlid, a]));
+        const appsByXmlid = Object.fromEntries(apps.map((a) => [appKey(a), a]));
         const ordered = savedOrder.map((id) => appsByXmlid[id]).filter(Boolean);
         // Append any apps not in saved order (newly installed)
         const seen = new Set(savedOrder);
         for (const app of apps) {
-            if (!seen.has(app.xmlid)) ordered.push(app);
+            if (!seen.has(appKey(app))) ordered.push(app);
         }
         return ordered;
     }
@@ -170,19 +209,19 @@ export class HomeMenuCommunity extends Component {
     // ─── Drag and drop ────────────────────────────────────────────────────
 
     _sortAppDrop({ element, previous }) {
-        const order = this._apps.map((app) => app.xmlid);
-        const elementId = element.children[0].dataset.menuXmlid;
+        const order = this._apps.map(appKey);
+        const elementId = element.children[0].dataset.appKey;
         const elementIndex = order.indexOf(elementId);
         // Remove dragged element from order
         order.splice(elementIndex, 1);
         if (previous) {
-            const prevIndex = order.indexOf(previous.children[0].dataset.menuXmlid);
+            const prevIndex = order.indexOf(previous.children[0].dataset.appKey);
             order.splice(prevIndex + 1, 0, elementId);
         } else {
             order.splice(0, 0, elementId);
         }
         // Reorder the reactive apps array in place
-        const appsByXmlid = Object.fromEntries(this._apps.map((a) => [a.xmlid, a]));
+        const appsByXmlid = Object.fromEntries(this._apps.map((a) => [appKey(a), a]));
         this._apps.splice(0, this._apps.length, ...order.map((id) => appsByXmlid[id]).filter(Boolean));
         // Persist to user settings
         user.setUserSettings("homemenu_config", JSON.stringify(order));
@@ -200,24 +239,24 @@ export class HomeMenuCommunity extends Component {
     }
 
     get visibleApps() {
-        return this._apps.filter((app) => !this.state.hiddenXmlids.includes(app.xmlid));
+        return this._apps.filter((app) => !this.state.hiddenXmlids.includes(appKey(app)));
     }
 
     get hiddenApps() {
-        return this._apps.filter((app) => this.state.hiddenXmlids.includes(app.xmlid));
+        return this._apps.filter((app) => this.state.hiddenXmlids.includes(appKey(app)));
     }
 
     async hideApp(app) {
         if (!app) return;
-        if (!this.state.hiddenXmlids.includes(app.xmlid)) {
-            this.state.hiddenXmlids.push(app.xmlid);
+        this._closeContextMenu();
+        if (!this.state.hiddenXmlids.includes(appKey(app))) {
+            this.state.hiddenXmlids.push(appKey(app));
             await user.setUserSettings("hidden_apps", JSON.stringify(this.state.hiddenXmlids));
         }
-        this._closeContextMenu();
     }
 
     async showApp(app) {
-        const idx = this.state.hiddenXmlids.indexOf(app.xmlid);
+        const idx = this.state.hiddenXmlids.indexOf(appKey(app));
         if (idx !== -1) {
             this.state.hiddenXmlids.splice(idx, 1);
             await user.setUserSettings("hidden_apps", JSON.stringify(this.state.hiddenXmlids));
@@ -230,27 +269,30 @@ export class HomeMenuCommunity extends Component {
 
     onAppContextMenu(app, ev) {
         ev.preventDefault();
+        this._closeContextMenu();
+        // Keep the menu inside the window; from the keyboard (menu key) it
+        // opens on the app itself.
+        const rect = ev.currentTarget.getBoundingClientRect();
+        const x = ev.clientX || rect.left + rect.width / 2;
+        const y = ev.clientY || rect.top + rect.height / 2;
         this.state.contextMenu = {
             visible: true,
-            x: ev.clientX,
-            y: ev.clientY,
+            x: Math.max(0, Math.min(x, window.innerWidth - CONTEXT_MENU_WIDTH)),
+            y: Math.max(0, Math.min(y, window.innerHeight - CONTEXT_MENU_HEIGHT)),
             app,
         };
-        // Use mousedown to close — fires before click so it won't
-        // interfere with button click handlers inside the menu
-        const close = (e) => {
-            // Don't close if clicking inside the context menu itself
-            if (e.target.closest && e.target.closest(".pan-context-menu")) return;
-            this._closeContextMenu();
-            document.removeEventListener("mousedown", close, true);
+        // pointerdown closes: it fires before click, so the menu's own button works.
+        this._closeOnPointerDown = (e) => {
+            if (!e.target.closest?.(".pan-context-menu")) {
+                this._closeContextMenu();
+            }
         };
-        // Delay adding the listener to avoid immediately closing
-        setTimeout(() => {
-            document.addEventListener("mousedown", close, true);
-        }, 0);
+        document.addEventListener("pointerdown", this._closeOnPointerDown, true);
     }
 
     _closeContextMenu() {
+        document.removeEventListener("pointerdown", this._closeOnPointerDown, true);
+        this._closeOnPointerDown = null;
         this.state.contextMenu = { visible: false, x: 0, y: 0, app: null };
     }
 }

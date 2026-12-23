@@ -18,11 +18,11 @@
 
                 <!-- Search bar -->
                 <div class="pan-home-search mx-auto mb-4">
-                    <div class="pan-home-search-box d-flex align-items-center"
+                    <button type="button" class="pan-home-search-box d-flex align-items-center w-100"
                          t-on-click="() => this.command.openMainPalette({ searchValue: '/' })">
-                        <i class="fa fa-search me-2 opacity-50"/>
-                        <span class="opacity-50">Search</span>
-                    </div>
+                        <i class="fa fa-search me-2"/>
+                        <span>Search</span>
+                    </button>
                 </div>
 
                 <!-- Visible app grid -->
@@ -33,6 +33,10 @@
                                t-att-class="{ 'o_focused': state.focusedIndex === app_index }"
                                t-att-href="getMenuItemHref(app)"
                                t-att-data-menu-xmlid="app.xmlid"
+                               t-att-data-app-key="appKey(app)"
+                               t-att-title="app.name"
+                               t-on-focus="() => this.state.focusedIndex = app_index"
+                               t-on-keydown="onAppKeydown"
                                t-on-click.prevent="() => this._openApp(app)"
                                t-on-contextmenu="(ev) => this.onAppContextMenu(app, ev)">
                                 <img t-if="app.webIconData" t-att-src="app.webIconData"
@@ -67,7 +71,7 @@
                                     <i class="fa fa-cube"/>
                                 </div>
                                 <button class="pan-unhide-btn" t-on-click="() => this.showApp(app)"
-                                        title="Show app">
+                                        title="Show app" aria-label="Show app">
                                     <i class="fa fa-eye"/>
                                 </button>
                             </div>
@@ -90,7 +94,7 @@
     <!-- Override NavBar.AppsMenu: replace Dropdown with grid icon that toggles home menu service -->
     <t t-name="pan_style_pro.AppsMenuCommunity" t-inherit="web.NavBar.AppsMenu" t-inherit-mode="extension">
         <xpath expr="//div[hasclass('o_navbar_apps_menu')]/Dropdown" position="replace">
-            <button class="o_menu_toggle border-0 bg-transparent" title="Home Menu"
+            <button class="o_menu_toggle border-0 bg-transparent" title="Home Menu" aria-label="Home Menu" data-hotkey="h"
                     t-on-click.prevent="() => this.env.services['home_menu'] &amp;&amp; this.env.services['home_menu'].toggle()">
                 <i class="oi oi-apps"/>
             </button>

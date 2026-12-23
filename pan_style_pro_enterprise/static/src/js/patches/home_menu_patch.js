@@ -4,6 +4,10 @@ import { HomeMenu } from "@web_enterprise/webclient/home_menu/home_menu";
 import { patch } from "@web/core/utils/patch";
 import { user } from "@web/core/user";
 
+// What an app is hidden by: its xmlid, or its id for a menu made by hand,
+// which has none (as appKey in pan_style_pro's home_menu_community.js).
+const appKey = (app) => app.xmlid || `menu-${app.id}`;
+
 patch(HomeMenu.prototype, {
     setup() {
         super.setup();
@@ -22,7 +26,7 @@ patch(HomeMenu.prototype, {
     },
 
     _isAppHidden(app) {
-        return this.state.hiddenXmlids.includes(app.xmlid);
+        return this.state.hiddenXmlids.includes(appKey(app));
     },
 
     get displayedApps() {
@@ -35,8 +39,8 @@ patch(HomeMenu.prototype, {
 
     async hideApp(app) {
         if (!app) return;
-        if (!this.state.hiddenXmlids.includes(app.xmlid)) {
-            this.state.hiddenXmlids.push(app.xmlid);
+        if (!this.state.hiddenXmlids.includes(appKey(app))) {
+            this.state.hiddenXmlids.push(appKey(app));
             await user.setUserSettings("hidden_apps", JSON.stringify(this.state.hiddenXmlids));
         }
         this._closeContextMenu();
@@ -44,7 +48,7 @@ patch(HomeMenu.prototype, {
 
     async showApp(app) {
         if (!app) return;
-        const idx = this.state.hiddenXmlids.indexOf(app.xmlid);
+        const idx = this.state.hiddenXmlids.indexOf(appKey(app));
         if (idx !== -1) {
             this.state.hiddenXmlids.splice(idx, 1);
             await user.setUserSettings("hidden_apps", JSON.stringify(this.state.hiddenXmlids));

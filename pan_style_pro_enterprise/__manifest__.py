@@ -1,6 +1,6 @@
 {
     "name": "Open Style — Enterprise",
-    "version": "19.0.1.3.1",
+    "version": "19.0.1.4.0",
     "summary": "Enterprise extensions for Open Style (home menu, dark mode, Knowledge)",
     "description": """
         Adds Enterprise-specific styling: home menu search bar, dark mode tokens,
@@ -15,9 +15,14 @@
     "data": [],
     "assets": {
         "web.assets_web_dark": [
-            "pan_style_pro_enterprise/static/src/scss/_tokens.dark.scss",
-            "pan_style_pro_enterprise/static/src/scss/_tags.dark.scss",
-            "pan_style_pro_enterprise/static/src/scss/_components.dark.scss",
+            # Taken out and put back: here they come after Enterprise's own
+            # dark styles, in pan_style_pro alone they would come before.
+            ("remove", "pan_style_pro/static/src/scss/_tokens.dark.scss"),
+            ("remove", "pan_style_pro/static/src/scss/_tags.dark.scss"),
+            ("remove", "pan_style_pro/static/src/scss/_components.dark.scss"),
+            "pan_style_pro/static/src/scss/_tokens.dark.scss",
+            "pan_style_pro/static/src/scss/_tags.dark.scss",
+            "pan_style_pro/static/src/scss/_components.dark.scss",
         ],
         # The public article page (website_knowledge) loads none of the
         # backend partials, so it gets the tokens and fonts of its own. A

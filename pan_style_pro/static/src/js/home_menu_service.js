@@ -44,8 +44,9 @@ import { patch } from "@web/core/utils/patch";
                     try {
                         await env.services.action.restore();
                     } catch {
-                        // No previous action to restore — this is fine,
-                        // the menu service selectMenu will load the app action
+                        // Nothing to go back to (the first screen after login):
+                        // the home menu stays, and so does its state.
+                        return;
                     }
                 }
                 hasHomeMenu = show;

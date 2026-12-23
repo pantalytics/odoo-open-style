@@ -59,6 +59,7 @@ pan_style_pro/
 │       │       └── statusbar_patch.js
 │       ├── scss/
 │       │   ├── _chatter.scss
+│       │   ├── _components.dark.scss
 │       │   ├── _components.scss
 │       │   ├── _control_panel.scss
 │       │   ├── _dropdowns.scss
@@ -76,7 +77,9 @@ pan_style_pro/
 │       │   ├── _settings.scss
 │       │   ├── _stat_buttons.scss
 │       │   ├── _statusbar.scss
+│       │   ├── _tags.dark.scss
 │       │   ├── _tags.scss
+│       │   ├── _tokens.dark.scss
 │       │   ├── _tokens.scss
 │       │   └── _typography.scss
 │       └── xml/
@@ -86,7 +89,8 @@ pan_style_pro/
 ├── tests/
 │   ├── __init__.py
 │   ├── test_detail.py
-│   └── test_pan_view.py
+│   ├── test_pan_view.py
+│   └── test_settings.py
 └── views/
     └── res_config_settings_views.xml
 
@@ -101,12 +105,9 @@ pan_style_pro_enterprise/
         │   └── patches/
         │       └── home_menu_patch.js
         ├── scss/
-        │   ├── _components.dark.scss
         │   ├── _home_menu.scss
         │   ├── _knowledge.scss
-        │   ├── _studio.scss
-        │   ├── _tags.dark.scss
-        │   └── _tokens.dark.scss
+        │   └── _studio.scss
         └── xml/
             └── home_menu.xml
 ```
@@ -115,7 +116,7 @@ pan_style_pro_enterprise/
 
 ## Design Token System
 
-All visual values are CSS custom properties on `:root`. Dark mode overrides are in `_tokens.dark.scss` (loaded via `web.assets_web_dark`, Enterprise only).
+All visual values are CSS custom properties on `:root`. Dark mode overrides are in `_tokens.dark.scss` (in `pan_style_pro`, loaded via `web.assets_web_dark`: read by Enterprise, or by a dark mode module on Community).
 
 ```scss
 :root {
@@ -165,11 +166,11 @@ The module split uses Odoo's standard bridge module pattern:
 | Module | `depends` | `auto_install` | What it provides |
 |---|---|---|---|
 | `pan_style_pro` | `["web"]` | `False` | All base styling, navbar search bar, app icons in dropdown |
-| `pan_style_pro_enterprise` | `["pan_style_pro", "web_enterprise"]` | `True` | Home menu search bar, dark mode tokens |
+| `pan_style_pro_enterprise` | `["pan_style_pro", "web_enterprise"]` | `True` | Home menu search bar, order of the dark styles |
 
 Users install only `pan_style_pro`. On Enterprise, `pan_style_pro_enterprise` installs automatically.
 
-**Why two modules?** Enterprise-specific code (`@web_enterprise` JS imports, `web_enterprise.HomeMenu` XML inheritance, `web.assets_web_dark` bundle) crashes on Community where those don't exist.
+**Why two modules?** Enterprise-specific code (`@web_enterprise` JS imports, `web_enterprise.HomeMenu` XML inheritance) crashes on Community where those don't exist.
 
 ---
 

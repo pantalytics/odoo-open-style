@@ -1,4 +1,7 @@
+import re
+
 from odoo import fields, models
+from odoo.exceptions import ValidationError
 
 PAN_DEFAULTS = {
     # Light mode — brand guide: pantalytics-brand/src/pages/kleuren.astro
@@ -25,9 +28,43 @@ PAN_DEFAULTS = {
     "pan_style_pro.dark_navbar_border_color": "rgba(255, 255, 255, 0.1)",
 }
 
+# What a colour setting takes: #rgb, #rrggbb, with or without alpha, or
+# rgb()/rgba()/hsl()/hsla(), white, black or transparent. A stylesheet variable accepts any text, so a typo
+# would blank every rule that reads it.
+_COLOR = re.compile(r"#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})|(?:rgb|hsl)a?\([\d\s.,%/]+\)|white|black|transparent", re.IGNORECASE)
+
 
 class ResConfigSettings(models.TransientModel):
     _inherit = "res.config.settings"
+
+    x_pan_has_dark_mode = fields.Boolean(
+        string="Dark mode available",
+        compute="_compute_x_pan_has_dark_mode",
+        help="Community has no dark mode of its own: only with Enterprise or a dark mode module do the dark colors show.",
+    )
+
+    def _compute_x_pan_has_dark_mode(self):
+        # web itself always answers "light"; a module that brings a dark mode
+        # overrides that.
+        overrides = [cls for cls in type(self.env["ir.http"]).mro() if "color_scheme" in vars(cls)]
+        self.x_pan_has_dark_mode = len(overrides) > 1
+
+    def set_values(self):
+        get_param = self.env["ir.config_parameter"].sudo().get_param
+        for key in PAN_DEFAULTS:
+            name = f"x_{key.replace('pan_style_pro.', 'pan_')}"
+            value = (self[name] or "").strip()
+            # Only what is typed now: an old value must not stand in the way of
+            # saving another app's settings.
+            if value and value != get_param(key) and not _COLOR.fullmatch(value):
+                raise ValidationError(
+                    self.env._(
+                        "%(setting)s: \"%(value)s\" is not a color. Use #5b58d8 or rgba(0, 0, 0, 0.1).",
+                        setting=self._fields[name]._description_string(self.env),
+                        value=value,
+                    )
+                )
+        super().set_values()
 
     def action_pan_reset_colors(self):
         set_param = self.env["ir.config_parameter"].sudo().set_param

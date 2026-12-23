@@ -61,7 +61,7 @@
 
   // ── Links inside alerts ──────────────────────────────────────────────────
 
-  a,
+  a:not(.btn),
   .alert-link {
     color: var(--pan-accent) !important;
     font-weight: 600 !important;

@@ -24,7 +24,8 @@
   align-items: center !important;
 
   // Override all text/link colors — needed for Community's white-on-purple defaults
-  a, button, .o_nav_entry, .o_menu_brand, .dropdown-toggle, .o_menu_toggle {
+  // (a filled button, such as Edit on the website preview, keeps its own)
+  a:not(.btn-primary), button:not(.btn-primary), .o_nav_entry, .o_menu_brand, .dropdown-toggle:not(.btn-primary), .o_menu_toggle {
     color: var(--pan-text) !important;
   }
 
@@ -50,11 +51,20 @@
   // Systray icons
   .o_menu_systray {
     .dropdown-toggle, a, button {
-      color: var(--pan-text-secondary) !important;
+      &:not(.btn-primary) {
+        color: var(--pan-text-secondary) !important;
 
-      &:hover {
-        color: var(--pan-text) !important;
+        &:hover {
+          color: var(--pan-text) !important;
+        }
       }
+    }
+
+    // Counters (messages, activities) took the muted colour of their button
+    // on Odoo's green: 2.9:1.
+    .badge {
+      background-color: var(--pan-accent) !important;
+      color: var(--pan-accent-foreground) !important;
     }
   }
 
