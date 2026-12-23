@@ -221,6 +221,9 @@ const scenarios = {
         } finally {
             await resetHome(page);
             await rpc(page, "ir.ui.menu", "unlink", [ids.flat()]);
+            // Odoo draws from the menus it keeps in the browser and fetches
+            // them behind that: the next scenario would start with these two.
+            await page.evaluate(() => localStorage.removeItem("webclient_menus_version"));
         }
     },
     async "H12 drag an app to the front, it stays there and none is lost"(page) {
@@ -240,7 +243,7 @@ const scenarios = {
         const after = await names(page);
         await resetHome(page);
         check(after[0] === before[3], `first is ${after[0]}, not ${before[3]}`);
-        check([...after].sort().join() === [...before].sort().join(), "apps lost or doubled");
+        check([...after].sort().join() === [...before].sort().join(), `apps lost or doubled: ${before} became ${after}`);
     },
     async "H13 the app menu stays inside the window and closes on Esc"(page) {
         await page.setViewportSize({ width: 390, height: 700 });
