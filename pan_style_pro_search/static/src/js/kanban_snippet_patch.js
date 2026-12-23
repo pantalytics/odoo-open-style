@@ -33,8 +33,14 @@ function requestSnippet(orm, resModel, terms, resId) {
         pending.set(key, batch);
         Promise.resolve().then(async () => {
             pending.delete(key);
-            const found = await orm.silent.call(resModel, "pan_smart_search_snippets", [[...batch], terms]);
-            Object.assign(snippets[key], found);
+            try {
+                const found = await orm.silent.call(resModel, "pan_smart_search_snippets", [[...batch], terms]);
+                Object.assign(snippets[key], found);
+            } catch {
+                // Offline, or the server said no: the card is complete without
+                // its snippet. Forgotten, so the next search asks again.
+                delete snippets[key];
+            }
         });
     }
     batch.add(resId);

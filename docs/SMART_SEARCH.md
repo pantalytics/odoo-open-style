@@ -276,7 +276,7 @@ similarity, default threshold 0.5), and only for a word that occurs nowhere as
 typed, like Google's "did you mean": "lasbogt" gets typo matching, "staal"
 does not. For a common word typo matching only added near-misses (1,165 hits
 instead of 1,070) at three times the cost. Without `pg_trgm` in the database smart search still works,
-literally only.
+literally and with swapped letters only.
 
 Swapped letters (`pijpbuegel`, `verloposchakel`) are not caught by trigram
 similarity at 0.5 (at 0.4 they are, but then `moer m8` also finds anchors and

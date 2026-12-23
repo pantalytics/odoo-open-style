@@ -2,6 +2,7 @@ from unittest.mock import patch
 
 from odoo.tests import TransactionCase, new_test_user, tagged
 
+from odoo.addons.pan_style_pro_search import _uninstall_hook
 from odoo.addons.pan_style_pro_search.models.base import MAX_PATHS
 
 
@@ -206,6 +207,32 @@ class TestSmartSearchGeneric(TransactionCase):
         # "vlindreklep": e and r swapped; trigram similarity alone misses it.
         self.assertEqual(self.env["res.partner"].search(scope + [("x_smart_search", "ilike", "vlindreklep")]), partner)
         self.assertEqual(self.env["res.partner"]._pan_smart_search_swaps("abc"), ["acb", "bac"])
+
+    def test_threshold_out_of_range_does_not_break_search(self):
+        partner = self.env["res.partner"].create({"name": "Vlinderklep Hoogland"})
+        for value in ("5", "-1", "nan", "half", ""):
+            self.env["ir.config_parameter"].sudo().set_param("pan_style_pro_search.word_similarity_threshold", value)
+            self.env.cr.__dict__.pop("_pan_smart_search_threshold_set", None)
+            found = self.env["res.partner"].search([("id", "=", partner.id), ("x_smart_search", "ilike", "vlinderklep")])
+            self.assertEqual(found, partner, value)
+
+    def test_strange_terms_do_not_break_search(self):
+        partner = self.env["res.partner"].create({"name": "100% <b>O'Neil</b> \\ مرحبا 😀 日本"})
+        scope = [("id", "=", partner.id)]
+        for term in ("100%", "<b>", "o'neil", "مرحبا", "😀", "日本"):
+            self.assertEqual(self.env["res.partner"].search(scope + [("x_smart_search", "ilike", term)]), partner, term)
+        for term in ("%zz%", "a\\", "__", "'; drop table x;--", "(((((", "[a-z]+", ".*", "$1", "x" * 500, "&|!", "a\tb\nc"):
+            self.assertFalse(self.env["res.partner"].search(scope + [("x_smart_search", "ilike", term)]), term)
+            self.env["pan.smart.search.global"].search_everywhere(term)
+
+    def test_uninstall_leaves_no_indexes_or_parameters(self):
+        if self.env.registry.has_trigram:
+            self.assertTrue(self.env["res.partner"]._pan_smart_search_ensure_index(0))
+        self.env["ir.config_parameter"].sudo().set_param("pan_style_pro_search.word_similarity_threshold", "0.6")
+        _uninstall_hook(self.env)
+        self.env.cr.execute("SELECT indexname FROM pg_indexes WHERE indexname LIKE '%%pan_fold_trgm%%'")
+        self.assertFalse(self.env.cr.fetchall())
+        self.assertFalse(self.env["ir.config_parameter"].sudo().search_count([("key", "=like", "pan\\_style\\_pro\\_search.%")]))
 
     def test_usage_ranks_equal_matches(self):
         Partner = self.env["res.partner"]

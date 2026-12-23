@@ -406,16 +406,19 @@ class Base(models.AbstractModel):
     def _pan_smart_search_threshold(self):
         params = self.env["ir.config_parameter"].sudo()
         if hasattr(params, "get_float"):  # Odoo 20 replaced get_param with typed getters
-            return params.get_float(THRESHOLD_PARAM, DEFAULT_THRESHOLD)
-        value = params.get_param(THRESHOLD_PARAM)
+            value = params.get_float(THRESHOLD_PARAM, DEFAULT_THRESHOLD)
+        else:
+            value = params.get_param(THRESHOLD_PARAM) or DEFAULT_THRESHOLD
         try:
-            return float(value) if value else DEFAULT_THRESHOLD
+            value = float(value)
         except ValueError:
             return DEFAULT_THRESHOLD
+        # PostgreSQL refuses anything outside 0..1, and with it every search.
+        return value if 0 <= value <= 1 else DEFAULT_THRESHOLD
 
     @api.model
     def _pan_smart_search_fuzzy(self, word):
-        return self.env.registry.has_trigram and word.isalpha() and len(word) >= FUZZY_MIN_LENGTH
+        return word.isalpha() and len(word) >= FUZZY_MIN_LENGTH
 
     @api.model
     def _pan_smart_search_field_sql(self, query, field):
@@ -554,7 +557,9 @@ class Base(models.AbstractModel):
             # "did you mean": "lasbogt" gets typo matching, "staal" does not
             # (that only added near-misses: 1,165 hits instead of 1,070, and
             # three times the time).
-            options = [literal, SQL("%s <%% %s", folded, text)]
+            options = [literal]
+            if self.env.registry.has_trigram:
+                options.append(SQL("%s <%% %s", folded, text))
             if SWAP_MIN_LENGTH <= len(folded) <= SWAP_MAX_LENGTH:
                 # One regular expression, not one LIKE per variant: separate
                 # ORs made PostgreSQL drop the index and fold every row a dozen
