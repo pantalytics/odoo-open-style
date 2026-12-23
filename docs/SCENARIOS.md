@@ -92,6 +92,8 @@ It makes its own data and removes it, prints PASS, FAIL or SKIP per scenario, an
 | U10 | Everyone | New code, database not upgraded yet | Page loads without views | unit |
 | U11 | Employee | Default filters of an action | Not saved as theirs | ✗ Odoo browser test, `websocket-client` was missing |
 | U12 | Employee | Fewer or more details on kanban cards | Switches per view | unit; the button itself ✗ as U11 |
+| U14 | Employee | Filters and leaves before a slow list is there | The filter is kept | browser |
+| U15 | Employee | Two changes right after each other on a slow line | Both kept, the last one wins | browser |
 | U13 | Employee | A typed search saved on Contacts, then a stat button to Contacts | Their search applies there too | ✗ known, open question |
 
 ## Login, portal, website, point of sale, print

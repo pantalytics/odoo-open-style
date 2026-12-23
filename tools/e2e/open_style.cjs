@@ -534,20 +534,60 @@ const scenarios = {
         await open(page, "contacts?view_type=list", ".o_list_view, .o_kanban_view");
         if (!(await page.$(".o_list_view"))) await page.click(".o_switch_view.o_list");
         await page.waitForSelector(".o_list_view");
-        await page.click("th[data-name=email]");
-        await rest(page, 1200);
+        const saved = () => page.waitForResponse(/pan\.view\/save/);
+        await Promise.all([saved(), page.click("th[data-name=email]")]);
         await page.fill(".o_searchview_input", "azure");
-        await page.keyboard.press("Enter");
-        await rest(page, 1200);
+        await Promise.all([saved(), page.keyboard.press("Enter")]);
         await page.goto(`${URL_}/odoo/contacts?view_type=list`);
         await page.waitForSelector(".o_searchview_facet:has-text('azure')", { timeout: 15000 });
-        await page.locator(".o_searchview_facet:has-text('azure') .o_facet_remove").click();
-        await rest(page, 1200);
+        await Promise.all([saved(), page.locator(".o_searchview_facet:has-text('azure') .o_facet_remove").click()]);
         await page.goto(`${URL_}/odoo/contacts`);
         await page.waitForSelector(".o_list_view, .o_kanban_view");
         await rest(page, 800);
         check(!(await page.$(".o_searchview_facet:has-text('azure')")), "the removed filter is back");
         await rpc(page, "pan.view", "search", [[["user_id", "=", 2], ["res_model", "=", "res.partner"]]]).then((ids) => rpc(page, "pan.view", "unlink", [ids]));
+    },
+    async "U14 a filter is kept when the page is left before a slow list is there"(page) {
+        await open(page, "contacts", ".o_searchview_input");
+        await page.route(/web_search_read|web_read_group/, async (route) => {
+            await rest(page, 4000);
+            await route.continue().catch(() => {});
+        });
+        const saved = page.waitForRequest(/pan\.view\/save/, { timeout: 2000 }).then(() => true, () => false);
+        await page.fill(".o_searchview_input", "azure");
+        await page.keyboard.press("Enter");
+        const kept = await saved;
+        await page.unroute(/web_search_read|web_read_group/);
+        await rest(page, 800);
+        await rpc(page, "pan.view", "search", [[["user_id", "=", 2]]]).then((ids) => rpc(page, "pan.view", "unlink", [ids]));
+        check(kept, "not saved until the list is there");
+    },
+    async "U15 two changes right after each other are both kept"(page) {
+        const mine = () => rpc(page, "pan.view", "search_read", [[["user_id", "=", 2], ["res_model", "=", "res.partner"]], ["sort", "filter"]]);
+        await rpc(page, "pan.view", "unlink", [(await mine()).map((row) => row.id)]);
+        await page.goto(`${URL_}/odoo/contacts?view_type=list`);
+        await page.waitForSelector(".o_list_view, .o_kanban_view");
+        if (!(await page.$(".o_list_view"))) await page.click(".o_switch_view.o_list");
+        await page.waitForSelector(".o_list_view");
+        let first = true;
+        await page.route(/pan\.view\/save/, async (route) => {
+            if (first) {
+                first = false;
+                await rest(page, 1500);
+            }
+            await route.continue();
+        });
+        let answers = 0;
+        page.on("response", (response) => (answers += /pan\.view\/save/.test(response.url()) ? 1 : 0));
+        await page.click("th[data-name=email]");
+        await rest(page, 700);
+        await page.click("th[data-name=email]");
+        for (let i = 0; i < 60 && answers < 2; i++) await rest(page, 250);
+        check(answers === 2, `${answers} of 2 changes saved`);
+        await page.unroute(/pan\.view\/save/);
+        const rows = await mine();
+        await rpc(page, "pan.view", "unlink", [rows.map((row) => row.id)]);
+        check(rows.length === 1 && rows[0].sort[0].asc === false, `kept: ${JSON.stringify(rows.map((row) => row.sort))}, the last click was descending`);
     },
     async "U02 two tabs save the same view, both keep working"(page) {
         const other = await page.context().newPage();
