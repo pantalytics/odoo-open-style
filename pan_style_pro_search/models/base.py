@@ -457,10 +457,13 @@ class Base(models.AbstractModel):
         paths = [path for path in paths if path not in properties]
         sources = self._pan_smart_search_content_sources() if content else ()
         linked_names = not self.env.context.get("pan_smart_search_own_name_only")
+        # A ticket is named by its number (_rec_name) and has a title beside
+        # it: a short word may be in that title.
+        titles = [name] if name in (*NAME_FIELDS, "name") or "name" not in paths else [name, "name"]
         word_domains = []
         for word in words:
             short = bool(name) and len(word) < SHORT_WORD_LENGTH
-            searched = [name] if short else paths
+            searched = titles if short else paths
             options = [Domain(path, "ilike", word) for path in searched]
             if short and linked_names:
                 # A short word also matches the name of a directly linked

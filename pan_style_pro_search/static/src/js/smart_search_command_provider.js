@@ -3,7 +3,7 @@ import { registry } from "@web/core/registry";
 
 // Records next to menus in the command palette's "/" namespace, which is what
 // Style Pro's navbar search opens. The server picks the models (the user's
-// visible apps, most-used first) and returns nothing while smart search is off.
+// visible apps, the main documents first) and returns nothing while smart search is off.
 const MIN_TERM_LENGTH = 3;
 
 registry

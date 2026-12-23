@@ -1,5 +1,6 @@
 from unittest.mock import patch
 
+from odoo.fields import Domain
 from odoo.tests import TransactionCase, new_test_user, tagged
 
 from odoo.addons.pan_style_pro_search import _uninstall_hook
@@ -231,6 +232,50 @@ class TestSmartSearchGeneric(TransactionCase):
         self.env.cr.execute("UPDATE pg_class SET reltuples = -1 WHERE relname = 'res_partner'")
         sizes = self.env["pan.smart.search.global"]._pan_smart_search_sizes(["res_partner"])
         self.assertGreater(sizes["res_partner"], 0)
+
+    def test_short_word_in_the_title_of_a_record_named_by_its_number(self):
+        """As a helpdesk ticket: "Product quality not maintained", HT00008."""
+        partner = self.env["res.partner"].create({"name": "Machine is op zaal stil", "ref": "HT00008"})
+        Partner = self.env["res.partner"]
+        with patch.object(type(Partner), "_pan_smart_search_name_field", lambda self: "ref" if self._name == "res.partner" else "name"):
+            for term in ("Machine is op zaal stil", "ht00008 op"):
+                domain = Partner._pan_smart_search_domain(term, ["ref", "name"])
+                self.assertEqual(Partner.search(domain & Domain("id", "=", partner.id)), partner, term)
+
+    def test_main_documents_come_before_large_tables(self):
+        """Contacts, products, orders: found however large the rest is."""
+        Global = self.env["pan.smart.search.global"]
+        for model in ("res.partner", "mail.blacklist", "discuss.channel"):
+            action = self.env["ir.actions.act_window"].create({"name": model, "res_model": model})
+            self.env["ir.ui.menu"].create({"name": model, "action": f"ir.actions.act_window,{action.id}"})
+        with patch.object(type(Global), "_pan_smart_search_sizes", lambda self, tables: {table: 0 if table == "res_partner" else 10**6 for table in tables}):
+            self.env.registry.clear_cache()
+            models = Global._pan_smart_search_models()
+        self.env.registry.clear_cache()
+        self.assertEqual(models[0], "res.partner")
+        self.assertGreater(len(models), 1, "the rest still follows")
+
+    def test_switching_forgets_what_open_pages_cached_meanwhile(self):
+        """An open page's request between the save and the commit reads the
+        old groups back into the cache. The job that starts after the commit
+        clears it, whether smart search goes on or off."""
+        job = self.env.ref("pan_style_pro_search.ir_cron_smart_search_indexes")
+        Trigger = self.env["ir.cron.trigger"].sudo()
+        for enabled in (False, True):
+            Trigger.search([("cron_id", "=", job.id)]).unlink()
+            self._set(enabled)
+            self.assertTrue(Trigger.search_count([("cron_id", "=", job.id)]), enabled)
+            cleared = []
+            with patch.object(type(self.env.registry), "clear_cache", lambda registry, *names: cleared.extend(names)):
+                self.env["ir.model"]._pan_smart_search_ensure_indexes()
+            self.assertEqual({"default", "groups"} - set(cleared), set(), enabled)
+
+    def test_uninstall_removes_the_field_from_every_model(self):
+        self.env.cr.execute("SELECT count(*) FROM ir_model_fields WHERE name = 'x_smart_search'")
+        self.assertGreater(self.env.cr.fetchone()[0], 0)
+        _uninstall_hook(self.env)
+        self.env.cr.execute("SELECT count(*) FROM ir_model_fields WHERE name = 'x_smart_search'")
+        self.assertEqual(self.env.cr.fetchone()[0], 0)
 
     def test_uninstall_leaves_no_indexes_or_parameters(self):
         if self.env.registry.has_trigram:

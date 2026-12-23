@@ -1,4 +1,5 @@
 from odoo import Command
+from odoo.exceptions import AccessError
 from odoo.tests import TransactionCase, new_test_user, tagged
 
 
@@ -49,6 +50,14 @@ class TestSmartSearchRights(TransactionCase):
         self.assertEqual(Partner.search([("id", "=", child.id)]), child)
         for term in ("geheimzinnig", "balie geheimzinnig", "geheimzinngi"):
             self.assertFalse(Partner.search([("id", "=", child.id), ("x_smart_search", "ilike", term)]), term)
+
+    def test_portal_user_gets_nothing_from_the_search_calls(self):
+        portal = new_test_user(self.env, "smart_portal", "base.group_portal")
+        self.assertEqual(self._everywhere("kwartsglas", portal), [])
+        Partner = self.env["res.partner"].with_user(portal)
+        self.assertEqual(Partner.pan_smart_search_snippets([self.shown.id], "kwartsglas"), {})
+        with self.assertRaises(AccessError):
+            self.env["res.config.settings"].with_user(portal).set_values()
 
     def test_archived_records_stay_out(self):
         Partner = self.env["res.partner"].with_user(self.user)

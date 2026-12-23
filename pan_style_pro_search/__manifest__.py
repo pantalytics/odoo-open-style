@@ -1,6 +1,6 @@
 {
     "name": "Open Style Search",
-    "version": "19.0.2.7.0",
+    "version": "19.0.2.8.0",
     "summary": "Google-style search in every Odoo model: words in any order, typos, best match first",
     "description": """
         Adds "Smart search" as the first option of every search bar, search

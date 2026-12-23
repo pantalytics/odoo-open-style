@@ -50,7 +50,9 @@ Which models, without configuration: the window actions behind the menus this
 user can see, limited to business documents (models with a chatter:
 contacts, products, orders, invoices, tasks; not countries or units of
 measure), a child of an `_inherits` parent dropped in favour of the parent
-(products, not also variants), largest tables first, at most 8. Chosen anew daily, per
+(products, not also variants), at most 8: first contacts, products, sales
+orders, invoices, tickets, tasks, leads and purchase orders (`MAIN_MODELS`),
+then the largest tables. Chosen anew daily, per
 user. Per model it looks the record up the way a dropdown does (the dropdown
 fields, `_rec_names_search`, not the whole search view), typos on the record's
 own name, without the "does this word occur literally?" probe; all models go
@@ -342,6 +344,12 @@ gets its own GIN trigram index:
   introduced it) indexes the name of every eligible table with 1,000 rows or
   more (`INDEX_MIN_ROWS`); a table never analyzed yet is counted exactly;
 - with the index: 10,810 products 41-88 ms per search bar request.
+
+PostgreSQL counts that expression as free and so reads a table of some
+thousands of rows instead of using the index. The palette's query tells it not
+to (`enable_seqscan` off for that one query, `jit` too, or the inflated estimate
+would start the compiler): 6,000 contacts in a scan of 350 ms, 15 ms through
+the index.
 
 Two more rules keep it cheap:
 
