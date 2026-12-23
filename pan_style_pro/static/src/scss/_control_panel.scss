@@ -70,9 +70,12 @@
     color: var(--pan-accent-foreground) !important;
 
     &:hover,
-    &:focus {
+    &:focus,
+    &:active,
+    &.active {
       background-color: var(--pan-accent-hover) !important;
       border-color: var(--pan-accent-hover) !important;
+      color: var(--pan-accent-hover-foreground) !important;
     }
   }
 

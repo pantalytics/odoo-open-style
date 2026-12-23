@@ -4,19 +4,19 @@
 
 // Override Odoo's navbar CSS custom properties
 .o_main_navbar {
-  --NavBar-entry-color: var(--pan-text);
-  --NavBar-entry-color--hover: var(--pan-text);
+  --NavBar-entry-color: var(--pan-navbar-text);
+  --NavBar-entry-color--hover: var(--pan-navbar-text);
   --NavBar-entry-backgroundColor: transparent;
   --NavBar-entry-backgroundColor--hover: rgba(0, 0, 0, 0.04);
   --NavBar-entry-backgroundColor--focus: rgba(0, 0, 0, 0.04);
   --NavBar-entry-backgroundColor--active: rgba(var(--pan-accent-rgb), 0.12);
-  --NavBar-entry-borderColor-active: var(--pan-accent);
-  --NavBar-brand-color: var(--pan-text);
+  --NavBar-entry-borderColor-active: var(--pan-navbar-active);
+  --NavBar-brand-color: var(--pan-navbar-text);
 
   height: var(--pan-navbar-height) !important;
   min-height: var(--pan-navbar-height) !important;
   background-color: var(--pan-navbar-bg) !important;
-  color: var(--pan-text) !important;
+  color: var(--pan-navbar-text) !important;
   border-bottom: 1px solid var(--pan-navbar-border) !important;
   box-shadow: var(--pan-shadow-xs) !important;
   padding: 0 var(--pan-space-3) !important;
@@ -26,7 +26,7 @@
   // Override all text/link colors — needed for Community's white-on-purple defaults
   // (a filled button, such as Edit on the website preview, keeps its own)
   a:not(.btn-primary), button:not(.btn-primary), .o_nav_entry, .o_menu_brand, .dropdown-toggle:not(.btn-primary), .o_menu_toggle {
-    color: var(--pan-text) !important;
+    color: var(--pan-navbar-text) !important;
   }
 
   // Menu entries
@@ -45,17 +45,17 @@
   .o_nav_entry.active,
   .o_nav_entry[aria-expanded="true"] {
     background-color: rgba(var(--pan-accent-rgb), 0.12) !important;
-    color: var(--pan-accent) !important;
+    color: var(--pan-navbar-active) !important;
   }
 
   // Systray icons
   .o_menu_systray {
     .dropdown-toggle, a, button {
       &:not(.btn-primary) {
-        color: var(--pan-text-secondary) !important;
+        color: var(--pan-navbar-text-secondary) !important;
 
         &:hover {
-          color: var(--pan-text) !important;
+          color: var(--pan-navbar-text) !important;
         }
       }
     }
@@ -71,14 +71,25 @@
 
     .btn.o-website-btn-custo-secondary {
       background-color: transparent !important;
-      color: var(--pan-text) !important;
+      color: var(--pan-navbar-text) !important;
     }
 
     // Counters (messages, activities) took the muted colour of their button
-    // on Odoo's green: 2.9:1.
+    // on Odoo's green: 2.9:1. One that Odoo marks as a warning or late stays
+    // that, as a fill: a tint would depend on the navbar's colour.
     .badge {
       background-color: var(--pan-accent) !important;
       color: var(--pan-accent-foreground) !important;
+
+      &.bg-warning, &.text-bg-warning {
+        background-color: var(--pan-warning-text) !important;
+        color: var(--pan-status-foreground) !important;
+      }
+
+      &.bg-danger, &.text-bg-danger {
+        background-color: var(--pan-danger-text) !important;
+        color: var(--pan-status-foreground) !important;
+      }
     }
   }
 

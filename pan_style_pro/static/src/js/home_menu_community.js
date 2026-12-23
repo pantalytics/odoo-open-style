@@ -230,12 +230,12 @@ export class HomeMenuCommunity extends Component {
     // ─── Hidden apps ────────────────────────────────────────────────────
 
     _readHiddenXmlids() {
-        const raw = user.settings?.hidden_apps;
-        if (!raw) return [];
-        if (typeof raw === "string") {
-            try { return JSON.parse(raw); } catch { return []; }
+        let hidden = user.settings?.hidden_apps;
+        if (typeof hidden === "string") {
+            try { hidden = JSON.parse(hidden); } catch { return []; }
         }
-        return Array.isArray(raw) ? raw : [];
+        // Anything else than a list ("null", an object) hides nothing.
+        return Array.isArray(hidden) ? hidden : [];
     }
 
     get visibleApps() {

@@ -1,6 +1,6 @@
 {
     "name": "Open Style — Enterprise",
-    "version": "19.0.1.4.0",
+    "version": "19.0.1.4.1",
     "summary": "Enterprise extensions for Open Style (home menu, dark mode, Knowledge)",
     "description": """
         Adds Enterprise-specific styling: home menu search bar, dark mode tokens,

@@ -16,7 +16,7 @@ const PAN_TOKEN_MAP = {
     navbar_border_color: "--pan-navbar-border",
 };
 
-/** [r, g, b] of a CSS colour, or null when the browser does not know it. */
+/** [r, g, b, alpha] of a CSS colour, or null when the browser does not know it. */
 function parseColor(value) {
     if (!value || !CSS.supports("color", value)) {
         return null;
@@ -26,7 +26,12 @@ function parseColor(value) {
     document.documentElement.append(probe);
     const channels = getComputedStyle(probe).color.match(/[\d.]+/g);
     probe.remove();
-    return channels?.length >= 3 ? channels.slice(0, 3).map(Number) : null;
+    return channels?.length >= 3 ? [...channels.slice(0, 3).map(Number), Number(channels[3] ?? 1)] : null;
+}
+
+/** A see-through colour as it looks on another. */
+function blend([r, g, b, alpha], back) {
+    return [r, g, b].map((channel, i) => channel * alpha + back[i] * (1 - alpha));
 }
 
 function luminance(rgb) {
@@ -37,12 +42,15 @@ function luminance(rgb) {
     return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
 
-/** White or the brand's dark teal: whichever reads best on the accent. */
+function contrast(one, other) {
+    const [dark, light] = [luminance(one), luminance(other)].sort((a, b) => a - b);
+    return (light + 0.05) / (dark + 0.05);
+}
+
+/** White or the brand's dark teal: whichever reads best on the colour. */
 export function accentForeground(rgb) {
-    const accent = luminance(rgb);
-    const onWhite = 1.05 / (accent + 0.05);
-    const onDark = (accent + 0.05) / (luminance([0, 29, 33]) + 0.05);
-    return onWhite >= 4.5 || onWhite >= onDark ? "#ffffff" : "#001d21";
+    const onWhite = contrast(rgb, [255, 255, 255]);
+    return onWhite >= 4.5 || onWhite >= contrast(rgb, [0, 29, 33]) ? "#ffffff" : "#001d21";
 }
 
 /**
@@ -64,16 +72,41 @@ const panStyleService = {
             const value = style[key];
             // A custom property takes any text, and a colour that is none
             // would blank every rule that reads it.
-            if (value && CSS.supports("color", value)) {
-                root.style.setProperty(cssVar, value);
+            if (!value || !CSS.supports("color", value)) {
+                continue;
             }
+            // A see-through accent, saved before the settings refused it,
+            // leaves buttons no fill to read their text on.
+            if (key.startsWith("accent") && parseColor(value)?.[3] < 1) {
+                continue;
+            }
+            root.style.setProperty(cssVar, value);
         }
+        // What the page draws with now: the setting, or the default.
+        const color = (cssVar) => parseColor(getComputedStyle(root).getPropertyValue(cssVar).trim());
+
         // Tints (hover, active, focus rings) and the text on an accent fill
-        // follow a custom accent too.
-        const accent = parseColor(style.accent_color);
-        if (accent) {
-            root.style.setProperty("--pan-accent-rgb", accent.join(", "));
-            root.style.setProperty("--pan-accent-foreground", accentForeground(accent));
+        // follow a custom accent too. The hover colour is a setting of its
+        // own, so its text is chosen on its own.
+        const accent = color("--pan-accent").slice(0, 3);
+        const hover = color("--pan-accent-hover").slice(0, 3);
+        root.style.setProperty("--pan-accent-rgb", accent.join(", "));
+        root.style.setProperty("--pan-accent-foreground", accentForeground(accent));
+        root.style.setProperty("--pan-accent-hover-foreground", accentForeground(hover));
+
+        // The menu is on the navbar's colour, not the page's: a dark navbar
+        // on a light page needs light text.
+        const page = blend(color("--pan-bg"), [255, 255, 255]);
+        const navbar = blend(color("--pan-navbar-bg"), page);
+        const readable = accentForeground(navbar);
+        for (const [cssVar, source] of [
+            ["--pan-navbar-text", "--pan-text"],
+            ["--pan-navbar-text-secondary", "--pan-text-secondary"],
+            ["--pan-navbar-active", "--pan-accent"],
+        ]) {
+            if (contrast(blend(color(source), navbar), navbar) < 4.5) {
+                root.style.setProperty(cssVar, readable);
+            }
         }
     },
 };

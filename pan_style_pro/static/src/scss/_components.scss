@@ -19,7 +19,7 @@
   &.active {
     background-color: var(--pan-accent-hover) !important;
     border-color: var(--pan-accent-hover) !important;
-    color: var(--pan-accent-foreground) !important;
+    color: var(--pan-accent-hover-foreground) !important;
     box-shadow: 0 0 0 3px rgba(var(--pan-accent-rgb), 0.25) !important;
   }
 }
