@@ -221,9 +221,11 @@ class TestSmartSearchGeneric(TransactionCase):
         scope = [("id", "=", partner.id)]
         for term in ("100%", "<b>", "o'neil", "مرحبا", "😀", "日本"):
             self.assertEqual(self.env["res.partner"].search(scope + [("x_smart_search", "ilike", term)]), partner, term)
-        for term in ("%zz%", "a\\", "__", "'; drop table x;--", "(((((", "[a-z]+", ".*", "$1", "x" * 500, "&|!", "a\tb\nc"):
+        for term in ("%zz%", "a\\", "'; drop table x;--", "(((((", "[a-z]+", ".*", "$1", "x" * 500, "&|!", "a\tb\nc"):
             self.assertFalse(self.env["res.partner"].search(scope + [("x_smart_search", "ilike", term)]), term)
             self.env["pan.smart.search.global"].search_everywhere(term)
+        # A wildcard of Odoo's own ilike, as in every other search field.
+        self.assertTrue(self.env["res.partner"].search(scope + [("x_smart_search", "ilike", "__")]))
 
     def test_uninstall_leaves_no_indexes_or_parameters(self):
         if self.env.registry.has_trigram:

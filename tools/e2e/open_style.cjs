@@ -287,16 +287,24 @@ const scenarios = {
     async "H18 a submenu on a phone"(page) {
         await page.setViewportSize({ width: 390, height: 844 });
         await open(page, "contacts", ".o_kanban_view, .o_list_view");
-        await page.click(".o_mobile_menu_toggle");
-        await page.waitForSelector(".o_burger_menu");
+        await page.click("a.o_menu_toggle");
+        await page.waitForSelector(".o_app_menu_sidebar");
         await rest(page);
-        const entry = page.locator(".o_burger_menu_content >> text=Configuration").first();
-        const ratio = await contrast(page, ".o_burger_menu_content button, .o_burger_menu_content li");
+        const ratio = await contrast(page, ".o_app_menu_sidebar li");
         check(ratio >= 4.5, `menu text ${ratio.toFixed(2)}`);
-        await entry.click();
-        await page.locator(".o_burger_menu_content >> text=Contact Tags").first().click();
+        await page.locator(".o_app_menu_sidebar :text('Contact Tags')").click();
         await page.waitForSelector(".o_list_view, .o_kanban_view");
-        check(/tags/i.test(await page.textContent(".o_breadcrumb, .o_control_panel")), "another screen opened");
+        await rest(page, 800);
+        check(/tags/i.test(await page.textContent(".o_main_navbar, .o_control_panel")), "another screen opened");
+    },
+    async "H20 messages open on a phone: the navbar stays readable"(page) {
+        await page.setViewportSize({ width: 390, height: 844 });
+        await open(page, "contacts", ".o-mail-DiscussSystray-class .fa-comments");
+        await page.click(".o-mail-DiscussSystray-class .fa-comments");
+        await page.waitForSelector(".o-mail-MessagingMenu");
+        await rest(page, 600);
+        const ratio = await contrast(page, ".o_main_navbar .o_breadcrumb .active, .o_main_navbar .o_menu_toggle");
+        check(ratio >= 7, `navbar text ${ratio.toFixed(2)}`);
     },
     async "T01 buttons, badges and links are readable (4.5:1)"(page) {
         await open(page, "contacts", ".o_kanban_view, .o_list_view");
@@ -377,6 +385,10 @@ const scenarios = {
             ]) {
                 await open(page, path, selector);
                 await noOverflow(page, `${path} at ${width}`);
+                if (path === "contacts/new") {
+                    const ratio = await contrast(page, ".o_wrap_label .o_form_label:not(.o_form_label_readonly)");
+                    check(ratio >= 4.5, `form labels at ${width}: ${ratio.toFixed(2)}`);
+                }
             }
         }
     },
@@ -509,8 +521,7 @@ const scenarios = {
     async "V12 a dialog fits on a phone, and its buttons are there"(page) {
         await page.setViewportSize({ width: 390, height: 700 });
         await open(page, "contacts/new", ".o_form_view");
-        await page.locator(".o_notebook .nav-link").first().click();
-        await page.locator(".o_field_x2many button:has-text('Add')").first().click();
+        await page.locator(".o-kanban-button-new").first().click();
         await page.waitForSelector(".modal-dialog");
         await rest(page);
         const box = await page.locator(".modal-content").boundingBox();
@@ -713,9 +724,11 @@ const scenarios = {
         const country = page.locator(".o_field_widget[name=country_id] input");
         await country.click();
         await country.fill("unit");
+        await rest(page, 1500);
         await page.locator(".o_m2o_dropdown_option_search_more").click();
         await page.waitForSelector(".modal .o_list_view, .modal .o_kanban_view");
-        await rest(page);
+        await page.locator(".modal .o_searchview_facet:has-text('Smart search: unit')").waitFor();
+        await page.locator(".modal :text('United Kingdom')").first().waitFor();
         const text = await page.textContent(".modal");
         check(/United Kingdom/.test(text) && !/Belgium/.test(text), "the dialog shows something else");
         await page.keyboard.press("Escape");

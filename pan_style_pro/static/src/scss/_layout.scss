@@ -240,3 +240,8 @@
   width: fit-content !important;
   max-width: 100% !important;
 }
+
+// On a phone Odoo paints the navbar purple while the messages are open.
+body.o_web_client.o-mail-discuss-systray-menu-open .o_main_navbar {
+  background-color: var(--pan-navbar-bg) !important;
+}

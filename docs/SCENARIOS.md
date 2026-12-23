@@ -34,7 +34,8 @@ It makes its own data and removes it, prints PASS, FAIL or SKIP per scenario, an
 | H15 | Employee with few rights | Opens the home menu | Only their apps | browser |
 | H16 | Employee | Hides an app while offline | Page keeps working | browser |
 | H17 | Administrator | Installs an app or changes rights | The home menu follows without a second refresh | browser (H11) |
-| H18 | Phone user | Submenus of an app at 390 px | Behind the menu button, as in standard Odoo | ✗ not scripted |
+| H18 | Phone user | Submenus of an app at 390 px | Behind the menu button, as in standard Odoo | browser |
+| H20 | Phone user | Opens messages | The navbar stays readable | browser |
 | H19 | Enterprise user | Hides an app without xmlid | Only that one goes | ✗ no Enterprise here; same key as H11 |
 
 ## Colors and dark mode
@@ -68,10 +69,10 @@ It makes its own data and removes it, prints PASS, FAIL or SKIP per scenario, an
 | V06 | Dark mode user | See T13 | Readable | browser, skipped without `web_dark_mode` |
 | V07 | Everyone | Drags the chatter handle, double-clicks it | Form gets narrower; the chatter folds | browser |
 | V08 | Everyone | 16 screens of the apps, with and without Open Style | No contrast problem that standard Odoo does not have | once |
-| V09 | German user | Long labels in lists, buttons and settings | Nothing cut off | ✗ not run |
+| V09 | German user | Long labels in lists, buttons and settings | Nothing cut off | browser |
 | V10 | Everyone | Every menu of all apps at 1440 px | No script error, readable | once, about half of the menus |
-| V11 | Everyone | Every menu at 768 and 390 px | Readable | ✗ only V01's screens |
-| V12 | Phone user | Dialog from a form at 390 px | Fits | ✗ not scripted |
+| V11 | Everyone | Every menu at 768 and 390 px | Readable | once at 390 px, a third of the menus |
+| V12 | Phone user | Dialog from a form at 390 px | Fits | browser |
 | V13 | Accountant | Bill with a PDF beside it at six sizes | Handle and preview as designed | ✗ `resizer.js` not run now, needs its own data |
 | V14 | Administrator | Open Style's size against plain Odoo | 1% more script, 5% more style | once |
 
@@ -130,7 +131,7 @@ It makes its own data and removes it, prints PASS, FAIL or SKIP per scenario, an
 | S18 | Administrator | Tables over 1,000 rows | Get their index once | unit |
 | S19 | System | The content job died half way | The next run builds what was missed | unit |
 | S20 | Everyone | Best match first; used records before unused ones | In that order | unit |
-| S21 | Employee | "Search More..." in a dropdown | The same matches in the dialog | ✗ not scripted |
+| S21 | Employee | "Search More..." in a dropdown | The same matches in the dialog | browser |
 | S22 | Everyone | 500,000 contacts | See docs/SMART_SEARCH.md | ✗ measured before, not now |
 
 ## Install, upgrade, uninstall

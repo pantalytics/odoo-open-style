@@ -22,3 +22,8 @@ h1, h2, h3, h4, h5, h6,
   font-family: var(--pan-font-heading) !important;
   font-weight: 500 !important;
 }
+
+// Labels on a phone: Odoo's light grey is 3.2:1 on white
+.o_form_view.o_xxs_form_view .o_group .o_form_label {
+  color: var(--pan-text-secondary);
+}
