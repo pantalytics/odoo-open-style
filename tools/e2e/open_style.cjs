@@ -5,8 +5,10 @@
 // crm and sale, both modules. Exit code 1 when a scenario fails.
 const { chromium } = require("playwright");
 const URL_ = process.env.ODOO_URL || "http://127.0.0.1:8069";
-// A second on a quiet machine; more when others are using it.
-const MAX_MS = +(process.env.MAX_MS || 1000);
+// How much longer than Odoo's own search of the same documents the palette may
+// take, typos and ranking included. Measured here with 6,000 contacts: at most
+// 1.7 times through the trigram index, 7.4 when PostgreSQL passes it over.
+const S07_FACTOR = 4;
 const ONLY = process.argv[2] || "";
 let failed = 0;
 let passed = 0;
@@ -69,6 +71,8 @@ const resetHome = async (page) => {
 // Contrast ratio of the first element's text against the colour behind it.
 const contrast = (page, selector) =>
     page.locator(selector).first().evaluate((el) => {
+        let opacity = 1;
+        for (let e = el; e; e = e.parentElement) opacity *= +getComputedStyle(e).opacity;
         const parse = (s) => (s.match(/[\d.]+/g) || [0, 0, 0, 0]).map(Number);
         const over = (f, b) => [0, 1, 2].map((i) => f[i] * (f[3] ?? 1) + b[i] * (1 - (f[3] ?? 1)));
         const stack = [];
@@ -82,7 +86,8 @@ const contrast = (page, selector) =>
             const [r, g, b] = c.map((v) => ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
             return 0.2126 * r + 0.7152 * g + 0.0722 * b;
         };
-        const a = lum(over(parse(getComputedStyle(el).color), back));
+        const text = parse(getComputedStyle(el).color);
+        const a = lum(over([...text.slice(0, 3), (text[3] ?? 1) * opacity], back));
         const b = lum(back);
         return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
     });
@@ -304,6 +309,24 @@ const scenarios = {
         const ratio = await contrast(page, ".o_main_navbar .o_breadcrumb .active, .o_main_navbar .o_menu_toggle");
         check(ratio >= 7, `navbar text ${ratio.toFixed(2)}`);
     },
+    async "H21 saved apps or order that is no list falls back to all apps"(page) {
+        const [me] = await rpc(page, "res.users.settings", "search_read", [[["user_id", "=", 2]], ["id"]]);
+        try {
+            await resetHome(page);
+            await home(page);
+            const all = (await names(page)).length;
+            for (const value of ["null", "{}", '{"a": 1}', "7", "[", { a: 1 }, [null]]) {
+                for (const field of ["hidden_apps", "homemenu_config"]) {
+                    await rpc(page, "res.users.settings", "write", [[me.id], { hidden_apps: false, homemenu_config: false, [field]: value }]);
+                    await home(page);
+                    const shown = (await names(page)).length;
+                    check(shown === all && !page.errors.length, `${field} ${JSON.stringify(value)}: ${shown} of ${all} apps, ${page.errors[0] || ""}`);
+                }
+            }
+        } finally {
+            await resetHome(page);
+        }
+    },
     async "T01 buttons, badges and links are readable (4.5:1)"(page) {
         await open(page, "contacts", ".o_kanban_view, .o_list_view");
         for (const selector of [".btn-primary", ".o_menu_systray .badge", ".o_menu_brand"]) {
@@ -314,11 +337,39 @@ const scenarios = {
     },
     async "T02 a light accent gets dark text on its buttons"(page) {
         try {
-            for (const accent of ["#ffe14d", "#ffffff", "#7fffd4", "#000000", "hsl(60, 100%, 50%)"]) {
-                await settings(page, { x_pan_accent_color: accent });
+            for (const [accent, hover] of [["#f97316", "#4a47c4"], ["#ffe14d", "#000000"], ["#ffffff", "#5b58d8"], ["#000000", "#7fffd4"], ["hsl(60, 100%, 50%)", "#ffe14d"]]) {
+                await settings(page, { x_pan_accent_color: accent, x_pan_accent_hover_color: hover });
                 await open(page, "contacts", ".btn-primary");
-                const ratio = await contrast(page, ".btn-primary");
-                check(ratio >= 4.5, `${accent}: ${ratio.toFixed(2)}`);
+                // Every button of ours that takes the hover color.
+                await page.evaluate(() => {
+                    const box = document.createElement("div");
+                    box.style.cssText = "position: fixed; top: 200px; left: 300px; z-index: 9999";
+                    box.innerHTML = `<button class="btn btn-primary e2e-0">Save</button>
+                        <div class="o_control_panel"><button class="btn btn-primary e2e-1">New</button></div>
+                        <div class="o_kanban_quick_create"><button class="btn btn-primary o_kanban_add e2e-2">Add</button></div>
+                        <button class="btn btn-primary o-mail-Chatter-sendMessage e2e-3">Send</button>
+                        <div class="o-mail-Composer-actions"><button class="btn o-mail-Composer-send e2e-4">Send</button></div>`;
+                    document.body.append(box);
+                });
+                for (const selector of [".o_control_panel .btn-primary, .o_main_navbar ~ * .btn-primary", ".e2e-0", ".e2e-1", ".e2e-2", ".e2e-3", ".e2e-4"]) {
+                    const button = page.locator(selector).first();
+                    const look = async (state) => {
+                        await rest(page, 250);
+                        const ratio = await contrast(page, selector);
+                        check(ratio >= 4.5, `${accent} with hover ${hover}, ${selector} ${state}: ${ratio.toFixed(2)}`);
+                    };
+                    await page.mouse.move(0, 0);
+                    await look("at rest");
+                    await button.hover();
+                    await look("hovered");
+                    await page.mouse.down();
+                    await look("pressed");
+                    await page.mouse.move(0, 0);
+                    await page.mouse.up();
+                    await button.focus();
+                    await look("focused");
+                    await button.blur();
+                }
             }
         } finally {
             await resetColors(page);
@@ -365,10 +416,79 @@ const scenarios = {
         await open(page, "settings", ".settings_tab");
         await page.click(".settings_tab .tab[data-key=pan_style_pro]");
         await rest(page);
-        const [{ x_pan_has_dark_mode: dark }] = [await rpc(page, "res.config.settings", "default_get", [["x_pan_has_dark_mode"]])].map((v) => ({ x_pan_has_dark_mode: false, ...v }));
+        // Computed, so not among the defaults: read it from a record.
+        const id = [await rpc(page, "res.config.settings", "create", [{}])].flat();
+        const [{ x_pan_has_dark_mode: dark }] = await rpc(page, "res.config.settings", "read", [id, ["x_pan_has_dark_mode"]]);
         const shown = await page.locator(".o_field_widget[name=x_pan_dark_accent_color]").count();
         check(!!shown === !!dark, `dark colors shown: ${shown}`);
         check(!/confidential|proprietary/i.test(await page.textContent(".o_settings_container >> nth=-1")), "license text");
+    },
+    async "T15 a counter Odoo marks as a warning or late keeps that color, the others take the accent"(page) {
+        await open(page, "contacts", ".o_kanban_view, .o_list_view");
+        const back = await page.evaluate(() => {
+            const probe = (parent, cls) => {
+                const badge = document.createElement("span");
+                badge.className = `badge ${cls} e2e-${parent.className ? "tray" : "card"}-${cls || "plain"}`;
+                badge.textContent = "3";
+                parent.append(badge);
+                return getComputedStyle(badge).backgroundColor;
+            };
+            const card = document.createElement("div");
+            document.querySelector(".o_content").prepend(card);
+            const tray = document.querySelector(".o_menu_systray");
+            const out = {};
+            for (const cls of ["", "text-bg-warning", "text-bg-danger", "bg-warning", "bg-danger"]) {
+                out[cls] = probe(tray, cls);
+                probe(card, cls);
+            }
+            return out;
+        });
+        check(new Set([back[""], back["text-bg-warning"], back["text-bg-danger"]]).size === 3, `one color for all: ${JSON.stringify(back)}`);
+        check(back["bg-warning"] === back["text-bg-warning"] && back["bg-danger"] === back["text-bg-danger"], "bg- and text-bg- differ");
+        for (const place of ["tray", "card"]) {
+            for (const cls of ["text-bg-warning", "text-bg-danger", "bg-warning", "bg-danger"]) {
+                const ratio = await contrast(page, `.e2e-${place}-${cls}`);
+                check(ratio >= 4.5, `${place} ${cls}: ${ratio.toFixed(2)}`);
+            }
+        }
+        const plain = await contrast(page, ".e2e-tray-plain");
+        check(plain >= 4.5, `plain counter: ${plain.toFixed(2)}`);
+    },
+    async "T16 the menu is readable on a dark navbar in light mode"(page) {
+        try {
+            for (const navbar of ["#001d21", "#5b58d8", "#ffe14d"]) {
+                await settings(page, { x_pan_navbar_bg_color: navbar });
+                await open(page, "contacts", ".o_kanban_view, .o_list_view");
+                for (const selector of [".o_menu_brand", ".o_menu_toggle", ".o_menu_sections button, .o_menu_sections a", ".o_menu_systray button"]) {
+                    const ratio = await contrast(page, selector);
+                    check(ratio >= 4.5, `${navbar} ${selector}: ${ratio.toFixed(2)}`);
+                }
+                await page.locator(".o_menu_sections button").first().click();
+                await rest(page);
+                const ratio = await contrast(page, ".o_menu_sections [aria-expanded=true]");
+                check(ratio >= 4.5, `${navbar} open menu: ${ratio.toFixed(2)}`);
+                const inside = await contrast(page, ".o-dropdown--menu .dropdown-item");
+                check(inside >= 4.5, `${navbar} in the opened menu: ${inside.toFixed(2)}`);
+            }
+        } finally {
+            await resetColors(page);
+        }
+    },
+    async "T17 a see-through accent is refused, and one saved before is left out"(page) {
+        await settings(page, { x_pan_accent_color: "rgba(0, 0, 0, 0.2)" }).then(
+            () => check(false, "it was saved"),
+            (error) => check(/see-through/.test(error.message), error.message)
+        );
+        await rpc(page, "ir.config_parameter", "set_param", ["pan_style_pro.accent_color", "transparent"]);
+        try {
+            await open(page, "contacts", ".btn-primary");
+            const ratio = await contrast(page, ".btn-primary");
+            check(ratio >= 4.5, `button text ${ratio.toFixed(2)}`);
+            const fill = await page.locator(".btn-primary").first().evaluate((el) => getComputedStyle(el).backgroundColor);
+            check(!/, 0\)$/.test(fill), "the button has no fill");
+        } finally {
+            await resetColors(page);
+        }
     },
     async "V01 list, kanban, form, graph, pivot, calendar and settings draw at 1440, 768 and 390"(page) {
         for (const [width, height] of [[1440, 900], [768, 1024], [390, 844]]) {
@@ -386,6 +506,11 @@ const scenarios = {
                 if (path === "contacts/new") {
                     const ratio = await contrast(page, ".o_wrap_label .o_form_label:not(.o_form_label_readonly)");
                     check(ratio >= 4.5, `form labels at ${width}: ${ratio.toFixed(2)}`);
+                    for (const state of ["readonly", "empty"]) {
+                        await page.locator(".o_wrap_label .o_form_label").first().evaluate((el, cls) => el.classList.add(cls), `o_form_label_${state}`);
+                        const faded = await contrast(page, `.o_wrap_label .o_form_label_${state}`);
+                        check(faded >= 4.5, `${state} label at ${width}: ${faded.toFixed(2)}`);
+                    }
                 }
             }
         }
@@ -535,6 +660,8 @@ const scenarios = {
         const saved = () => page.waitForResponse(/pan\.view\/save/);
         await Promise.all([saved(), page.click("th[data-name=email]")]);
         await page.fill(".o_searchview_input", "azure");
+        // As a person does: Enter once the suggestions are there.
+        await page.waitForSelector(".o_searchview_autocomplete .o-dropdown-item");
         await Promise.all([saved(), page.keyboard.press("Enter")]);
         await page.goto(`${URL_}/odoo/contacts?view_type=list`);
         await page.waitForSelector(".o_searchview_facet:has-text('azure')", { timeout: 15000 });
@@ -778,28 +905,71 @@ const scenarios = {
         check(/United Kingdom/.test(text) && !/Belgium/.test(text), "the dialog shows something else");
         await page.keyboard.press("Escape");
     },
-    async "S07 5,000 more contacts: the palette answers in time, nothing found is no error"(page) {
+    async "S24 the palette knows orders and tickets by their number, next to large tables"(page) {
+        await settings(page, { group_pan_smart_search: true });
+        for (const model of ["res.partner", "product.template", "sale.order", "account.move", "helpdesk.ticket", "project.task", "crm.lead"]) {
+            const [record] = await rpc(page, model, "search_read", [[["name", "not in", [false, "/", ""]]], ["name"]], { limit: 1, order: "id desc" }).catch(() => []);
+            if (!record) continue;
+            const words = record.name;
+            const hits = await rpc(page, "pan.smart.search.global", "search_everywhere", [words]);
+            check(hits.some((hit) => hit.model === model), `${model} "${words}" not among ${hits.map((hit) => hit.model)}`);
+        }
+    },
+    async "S25 switched on while pages are open: it works for everybody"(page) {
+        const [{ res_id: job }] = await rpc(page, "ir.model.data", "search_read", [[["module", "=", "pan_style_pro_search"], ["name", "=", "ir_cron_smart_search_indexes"]], ["res_id"]]);
+        for (let i = 0; i < 12; i++) {
+            await settings(page, { group_pan_smart_search: false });
+            let busy = true;
+            const others = [1, 2, 3].map(async () => {
+                while (busy) await rpc(page, "pan.smart.search.global", "search_everywhere", ["azure"]);
+            });
+            await settings(page, { group_pan_smart_search: true });
+            busy = false;
+            await Promise.all(others);
+            // Odoo's scheduler starts this job by itself after the save; the
+            // server under test may run without one.
+            await rpc(page, "ir.cron", "method_direct_trigger", [[job]]);
+            check((await rpc(page, "pan.smart.search.global", "search_everywhere", ["azure"])).length, `still off after switching it on, round ${i + 1}`);
+        }
+    },
+    async "S07 5,000 more contacts: the palette keeps up with Odoo's own search, nothing found is no error"(page) {
         await settings(page, { group_pan_smart_search: true });
         const names = Array.from({ length: 5000 }, (_, i) => ({ name: `E2E ${i % 100 ? (i * 7919 * 104729).toString(36) : "Bulk Zeppelin"} ${i}` }));
         const ids = [];
         try {
             for (let i = 0; i < 5000; i += 1000) ids.push(...(await rpc(page, "res.partner", "create", [names.slice(i, i + 1000)])));
-            const time = async (term) => {
-                const start = Date.now();
-                const hits = await rpc(page, "pan.smart.search.global", "search_everywhere", [term]);
-                return [Date.now() - start, hits.length];
-            };
             // The daily job that indexes large tables.
             const [[, cron]] = await rpc(page, "ir.model.data", "search_read", [[["module", "=", "pan_style_pro_search"], ["model", "=", "ir.cron"], ["name", "like", "index"]], ["res_id"]]).then((rows) => rows.map((row) => [row.id, row.res_id]));
             await rpc(page, "ir.cron", "method_direct_trigger", [[cron]]);
-            await time("warm up");
+            const time = async (run) => {
+                const start = performance.now();
+                await run();
+                return performance.now() - start;
+            };
+            const models = ["res.partner", "product.template", "sale.order", "account.move", "helpdesk.ticket", "project.task", "crm.lead", "purchase.order"];
+            const there = (await rpc(page, "ir.model", "search_read", [[["model", "in", models]], ["model"]])).map((row) => row.model);
             const slow = [];
             for (const term of ["zeppelin", "zepplin bulk", "zepeplin", "qqxxyyzz", "bulk 4900"]) {
-                const [ms, hits] = await time(term);
-                check(hits || term === "qqxxyyzz", `${term}: nothing found`);
-                if (ms > MAX_MS) slow.push(`${term} ${ms} ms`);
+                const everywhere = () => rpc(page, "pan.smart.search.global", "search_everywhere", [term]);
+                check((await everywhere()).length || term === "qqxxyyzz", `${term}: nothing found`);
+                // Odoo's own search of the same models, without typos: turn by
+                // turn, so on the same machine at the same moment. It takes a
+                // call per model, the palette one: what a call itself costs
+                // goes off both.
+                let [call, plain, smart] = [Infinity, Infinity, Infinity];
+                for (let i = 0; i < 9; i++) {
+                    call = Math.min(call, await time(() => rpc(page, "res.partner", "read", [[], ["id"]])));
+                    plain = Math.min(plain, await time(async () => {
+                        for (const model of there) await rpc(page, model, "name_search", [term]);
+                    }));
+                    smart = Math.min(smart, await time(everywhere));
+                }
+                plain = Math.round(Math.max(plain - there.length * call, 1));
+                smart = Math.round(Math.max(smart - call, 1));
+                if (process.env.TIMES) console.log(`     ${term}: ${smart} ms, Odoo's own ${plain} ms`);
+                if (smart > S07_FACTOR * plain) slow.push(`${term} ${smart} ms, Odoo's own ${plain} ms`);
             }
-            check(!slow.length, slow.join(", "));
+            check(!slow.length, slow.join("; "));
         } finally {
             for (let i = 0; i < ids.length; i += 1000) await rpc(page, "res.partner", "unlink", [ids.slice(i, i + 1000)]);
         }

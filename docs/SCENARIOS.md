@@ -36,26 +36,31 @@ It makes its own data and removes it, prints PASS, FAIL or SKIP per scenario, an
 | H17 | Administrator | Installs an app or changes rights | The home menu follows without a second refresh | browser (H11) |
 | H18 | Phone user | Submenus of an app at 390 px | Behind the menu button, as in standard Odoo | browser |
 | H20 | Phone user | Opens messages | The navbar stays readable | browser |
-| H19 | Enterprise user | Hides an app without xmlid | Only that one goes | ✗ no Enterprise here; same key as H11 |
+| H19 | Enterprise user | Hides an app without xmlid | Only that one goes | ✗ no Enterprise here, see ENTERPRISE-CHECK.md |
+| H21 | Employee | Saved apps or order that is `null`, an object or broken | All apps, in Odoo's order | browser |
 
 ## Colors and dark mode
 
 | Id | Who | What | Expected | Coverage |
 |---|---|---|---|---|
 | T01 | Everyone | Reads buttons, counters and the app name | Contrast 4.5 or more | browser |
-| T02 | Administrator | Picks a yellow, white, black or `hsl()` accent | Text on buttons turns dark or white | browser |
+| T02 | Administrator | Picks an accent and a hover color, light with dark and the other way round | Text on every button reads on both, also pressed and focused | browser |
 | T03 | Administrator | Types "banana" as a color | Refused, with the reason | browser, unit |
 | T04 | Administrator | Has a wrong color in the database from before | Page draws with the default | browser |
 | T05 | Everyone | Has a dark cookie left from Enterprise | The light page stays light | browser |
 | T06 | Everyone | A button inside an alert | Keeps its own text color | browser |
-| T07 | Administrator | Opens the settings without a dark mode | No dark colors to fill in | browser, unit |
+| T07 | Administrator | Opens the settings, with and without a dark mode module | Dark colors to fill in only where there is a dark mode | browser, unit; with the module once |
 | T08 | Administrator | Every color notation: `#abc`, `rgba()`, `hsl()`, `white` | Saved | unit |
 | T09 | Administrator | 500 characters, HTML, emoji or a stylesheet as a color | Refused | unit |
 | T10 | Administrator | Saves another setting while an old color is wrong | Saved | unit |
 | T11 | Administrator | Reset to Defaults | The defaults | unit |
 | T12 | Developer | Dark styles in the dark bundle only | In order, none in the light one | unit |
 | T13 | Dark mode user | Home, list, kanban, form, calendar, settings on Community with OCA's `web_dark_mode` | Readable | once, browser (V06 when that module is installed) |
-| T14 | Dark mode user on Enterprise | The same | As before this change | ✗ no Enterprise here |
+| T14 | Dark mode user on Enterprise | The same | As before this change | ✗ no Enterprise here, see ENTERPRISE-CHECK.md |
+| T15 | Employee | Counters in the top bar and on cards that Odoo marks as a warning or late | Keep that color, readable; the others take the accent | browser |
+| T16 | Administrator | A dark, a colored or a yellow navbar in light mode | Menu, icons and the open menu readable | browser |
+| T17 | Administrator | A transparent or half transparent accent | Refused; one saved before is left out | browser, unit |
+| T18 | Portal user, employee | Calls the settings directly | Refused | unit |
 
 ## Screens, sizes and accessibility
 
@@ -80,7 +85,7 @@ It makes its own data and removes it, prints PASS, FAIL or SKIP per scenario, an
 
 | Id | Who | What | Expected | Coverage |
 |---|---|---|---|---|
-| U01 | Employee | Sorts, filters, refreshes, removes the filter | Comes back; once removed stays away | browser |
+| U01 | Employee | Sorts, filters with a suggestion from the search bar, refreshes, removes the filter | Comes back; once removed stays away | browser |
 | U02 | Employee | Changes one view in two tabs at once | No error | browser |
 | U03 | Employee | Filters while offline | Page lives on | browser |
 | U04 | Employee | Saves, reads and resets columns and sort | Kept per model and per type | unit |
@@ -120,7 +125,10 @@ It makes its own data and removes it, prints PASS, FAIL or SKIP per scenario, an
 | S05 | Two employees | One opens a record the other just deleted | Odoo's message | browser |
 | S06 | Everyone | Spaces, 500 characters, emoji, Arabic, `%_\'"` | No error | browser, unit |
 | S23 | Employee | Palette on a new database PostgreSQL has not analyzed yet | Contacts are searched | unit |
-| S07 | Employee | 5,000 contacts more | Answers in time; nothing found is no error | browser |
+| S07 | Employee | 5,000 contacts more | Nothing found is no error; at most 4 times what Odoo's own search of the same documents takes in the same run | browser |
+| S24 | Employee | Types the number of an order or a ticket, or a name | Found: contacts, products, orders, invoices, tickets, tasks, leads and purchases come first of the 8 types | browser, unit |
+| S25 | Administrator | Switches smart search on while others have pages open | Works for everybody once the job that follows the save has run (seconds) | browser, unit |
+| S26 | Portal user | Calls the search directly | Nothing | unit |
 | S08 | Employee | Words in any order, codes, accents, short words | Found | unit |
 | S09 | Employee | Two letters swapped, also without `pg_trgm` | Found | unit |
 | S10 | Employee | A record of a company they are not in | Not found, not named, not guessable | unit |
@@ -131,7 +139,7 @@ It makes its own data and removes it, prints PASS, FAIL or SKIP per scenario, an
 | S15 | Portal user | Chatter text | Never matches | unit |
 | S16 | Employee | Text in descriptions and chatter, with a snippet | Only what they may read | unit |
 | S17 | Administrator | A typing threshold of 5, -1 or "half" | The default, search works | unit |
-| S18 | Administrator | Tables over 1,000 rows | Get their index once | unit |
+| S18 | Administrator | Tables over 1,000 rows, on a database with `pg_trgm` | Get their index, once | unit, skipped without `pg_trgm` |
 | S19 | System | The content job died half way | The next run builds what was missed | unit |
 | S20 | Everyone | Best match first; used records before unused ones | In that order | unit |
 | S21 | Employee | "Search More..." in a dropdown | The same matches in the dialog | browser |
@@ -144,6 +152,6 @@ It makes its own data and removes it, prints PASS, FAIL or SKIP per scenario, an
 | I01 | Administrator | Installs both modules in an empty database | No error | unit |
 | I02 | Administrator | Installs both in a database with demo data and six more apps | No error | once |
 | I03 | Administrator | Upgrades from the released version | No error | once |
-| I04 | Administrator | Uninstalls both | No column, table, index, job, group or parameter left | once, unit for indexes and parameters |
+| I04 | Administrator | Uninstalls both | No column, table, index, job, group, parameter or field definition left | once, unit for indexes, parameters and fields |
 | I05 | Administrator | Installs again after I04 | Works | once |
-| I06 | Administrator | Enterprise and Knowledge parts | Install by themselves | ✗ no Enterprise here |
+| I06 | Administrator | Enterprise and Knowledge parts | Install by themselves | ✗ no Enterprise here, see ENTERPRISE-CHECK.md |

@@ -81,6 +81,16 @@ odoo_run() {
         --stop-after-init --max-cron-threads=0 "$@"
 }
 
+# Smart search's typo tests need pg_trgm; without it they skip and the run
+# would be green on half of the search. Odoo creates the extension itself only
+# in a database it makes, so the database is made here.
+docker exec "$DB" psql -h localhost -U odoo -d postgres -qc 'CREATE DATABASE ci_style'
+if docker exec "$DB" psql -h localhost -U odoo -d ci_style -qc 'CREATE EXTENSION IF NOT EXISTS pg_trgm'; then
+    echo "pg_trgm is there: the typo tests run."
+else
+    echo "::warning::NO pg_trgm: THE TYPO TESTS OF SMART SEARCH ARE SKIPPED."
+fi
+
 assert_installed() {
     # -i and -u on a module Odoo cannot find exit 0 without doing anything,
     # which is the exact failure this job would otherwise miss.
