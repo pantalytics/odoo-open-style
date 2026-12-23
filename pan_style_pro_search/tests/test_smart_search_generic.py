@@ -227,6 +227,11 @@ class TestSmartSearchGeneric(TransactionCase):
         # A wildcard of Odoo's own ilike, as in every other search field.
         self.assertTrue(self.env["res.partner"].search(scope + [("x_smart_search", "ilike", "__")]))
 
+    def test_a_table_not_analyzed_yet_still_counts(self):
+        self.env.cr.execute("UPDATE pg_class SET reltuples = -1 WHERE relname = 'res_partner'")
+        sizes = self.env["pan.smart.search.global"]._pan_smart_search_sizes(["res_partner"])
+        self.assertGreater(sizes["res_partner"], 0)
+
     def test_uninstall_leaves_no_indexes_or_parameters(self):
         if self.env.registry.has_trigram:
             self.assertTrue(self.env["res.partner"]._pan_smart_search_ensure_index(0))

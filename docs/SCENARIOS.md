@@ -119,6 +119,7 @@ It makes its own data and removes it, prints PASS, FAIL or SKIP per scenario, an
 | S04 | Employee | Searches while offline | Menus still show | browser |
 | S05 | Two employees | One opens a record the other just deleted | Odoo's message | browser |
 | S06 | Everyone | Spaces, 500 characters, emoji, Arabic, `%_\'"` | No error | browser, unit |
+| S23 | Employee | Palette on a new database PostgreSQL has not analyzed yet | Contacts are searched | unit |
 | S07 | Employee | 5,000 contacts more | Answers in time; nothing found is no error | browser |
 | S08 | Employee | Words in any order, codes, accents, short words | Found | unit |
 | S09 | Employee | Two letters swapped, also without `pg_trgm` | Found | unit |

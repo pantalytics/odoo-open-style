@@ -20,6 +20,8 @@ class IrModel(models.Model):
     @api.model
     def _pan_smart_search_ensure_indexes(self):
         """Daily cron, and right after the setting is switched on."""
+        # The palette searches the largest tables: choose them anew.
+        self.env.registry.clear_cache()
         group = self.env.ref(GROUP, raise_if_not_found=False)
         if not self.env.registry.has_trigram or group not in self.env.ref("base.group_user").all_implied_ids:
             return

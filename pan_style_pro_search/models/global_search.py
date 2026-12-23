@@ -90,10 +90,18 @@ class PanSmartSearchGlobal(models.AbstractModel):
         # A child of an _inherits parent in the list shows the same records
         # twice (product.product next to product.template): keep the parent.
         names = [name for name in names if not set(self.env[name]._inherits) & set(names)]
-        self.env.cr.execute(
-            "SELECT relname, reltuples FROM pg_class WHERE relname = ANY(%s) AND relkind = 'r'",
-            [[self.env[name]._table for name in names]],
-        )
-        size = dict(self.env.cr.fetchall())
+        size = self._pan_smart_search_sizes([self.env[name]._table for name in names])
         names.sort(key=lambda name: -size.get(self.env[name]._table, 0))
         return tuple(names[:MAX_MODELS])
+
+    @api.model
+    def _pan_smart_search_sizes(self, tables):
+        """About how many rows each table has. PostgreSQL says -1 for a table it
+        has not analyzed yet, as in a new database: those go by their size on
+        disk, or contacts would drop out of the list."""
+        self.env.cr.execute(
+            "SELECT relname, CASE WHEN reltuples < 0 THEN pg_relation_size(oid) / 200 ELSE reltuples END"
+            " FROM pg_class WHERE relname = ANY(%s) AND relkind = 'r'",
+            [tables],
+        )
+        return dict(self.env.cr.fetchall())

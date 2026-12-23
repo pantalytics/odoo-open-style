@@ -293,9 +293,7 @@ const scenarios = {
         const ratio = await contrast(page, ".o_app_menu_sidebar li");
         check(ratio >= 4.5, `menu text ${ratio.toFixed(2)}`);
         await page.locator(".o_app_menu_sidebar :text('Contact Tags')").click();
-        await page.waitForSelector(".o_list_view, .o_kanban_view");
-        await rest(page, 800);
-        check(/tags/i.test(await page.textContent(".o_main_navbar, .o_control_panel")), "another screen opened");
+        await page.waitForFunction(() => /tags/i.test(document.querySelector(".o_control_panel, .o_main_navbar .o_breadcrumb")?.textContent || ""));
     },
     async "H20 messages open on a phone: the navbar stays readable"(page) {
         await page.setViewportSize({ width: 390, height: 844 });
@@ -549,18 +547,25 @@ const scenarios = {
     },
     async "U14 a filter is kept when the page is left before a slow list is there"(page) {
         await open(page, "contacts", ".o_searchview_input");
+        let release;
+        const held = new Promise((resolve) => (release = resolve));
+        let asked = 0;
         await page.route(/web_search_read|web_read_group/, async (route) => {
-            await rest(page, 4000);
+            asked++;
+            await held;
             await route.continue().catch(() => {});
         });
-        const saved = page.waitForRequest(/pan\.view\/save/, { timeout: 2000 }).then(() => true, () => false);
+        const saved = page.waitForRequest(/pan\.view\/save/, { timeout: 20000 }).then(() => true, () => false);
         await page.fill(".o_searchview_input", "azure");
+        await page.waitForSelector(".o_searchview_autocomplete .focus, .o_searchview_autocomplete .o-dropdown-item");
         await page.keyboard.press("Enter");
         const kept = await saved;
+        const bar = await page.textContent(".o_searchview");
+        release();
         await page.unroute(/web_search_read|web_read_group/);
         await rest(page, 800);
         await rpc(page, "pan.view", "search", [[["user_id", "=", 2]]]).then((ids) => rpc(page, "pan.view", "unlink", [ids]));
-        check(kept, "not saved until the list is there");
+        check(kept, `not saved until the list is there (lists asked: ${asked}, search bar: ${bar})`);
     },
     async "U15 two changes right after each other are both kept"(page) {
         const mine = () => rpc(page, "pan.view", "search_read", [[["user_id", "=", 2], ["res_model", "=", "res.partner"]], ["sort", "filter"]]);

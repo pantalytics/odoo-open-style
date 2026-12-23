@@ -50,7 +50,7 @@ Which models, without configuration: the window actions behind the menus this
 user can see, limited to business documents (models with a chatter:
 contacts, products, orders, invoices, tasks; not countries or units of
 measure), a child of an `_inherits` parent dropped in favour of the parent
-(products, not also variants), largest tables first, at most 8. Cached per
+(products, not also variants), largest tables first, at most 8. Chosen anew daily, per
 user. Per model it looks the record up the way a dropdown does (the dropdown
 fields, `_rec_names_search`, not the whole search view), typos on the record's
 own name, without the "does this word occur literally?" probe; all models go
