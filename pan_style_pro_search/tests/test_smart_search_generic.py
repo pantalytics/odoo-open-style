@@ -273,9 +273,13 @@ class TestSmartSearchGeneric(TransactionCase):
     def test_uninstall_removes_the_field_from_every_model(self):
         self.env.cr.execute("SELECT count(*) FROM ir_model_fields WHERE name = 'x_smart_search'")
         self.assertGreater(self.env.cr.fetchone()[0], 0)
+        # One that somebody made by hand under the same name is theirs.
+        self.env.cr.execute("""UPDATE ir_model_fields SET state = 'manual' WHERE id = (
+            SELECT min(id) FROM ir_model_fields WHERE name = 'x_smart_search') RETURNING id""")
+        by_hand = self.env.cr.fetchall()
         _uninstall_hook(self.env)
-        self.env.cr.execute("SELECT count(*) FROM ir_model_fields WHERE name = 'x_smart_search'")
-        self.assertEqual(self.env.cr.fetchone()[0], 0)
+        self.env.cr.execute("SELECT id FROM ir_model_fields WHERE name = 'x_smart_search'")
+        self.assertEqual(self.env.cr.fetchall(), by_hand)
 
     def test_uninstall_leaves_no_indexes_or_parameters(self):
         if self.env.registry.has_trigram:

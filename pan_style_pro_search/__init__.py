@@ -16,9 +16,9 @@ def _uninstall_hook(env):
     for (name,) in env.cr.fetchall():
         env.cr.execute(SQL("DROP INDEX IF EXISTS %s", SQL.identifier(name)))
     # The field sits on every model, and Odoo only removes it from those it
-    # wrote down for this module.
+    # wrote down for this module. One made by hand ('manual') is not ours.
     env.cr.execute(
-        """WITH gone AS (DELETE FROM ir_model_fields WHERE name = 'x_smart_search' RETURNING id)
+        """WITH gone AS (DELETE FROM ir_model_fields WHERE name = 'x_smart_search' AND state = 'base' RETURNING id)
            DELETE FROM ir_model_data WHERE model = 'ir.model.fields' AND res_id IN (SELECT id FROM gone)"""
     )
     env["ir.config_parameter"].sudo().search([("key", "=like", r"pan\_style\_pro\_search.%")]).unlink()
