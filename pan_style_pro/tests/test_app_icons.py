@@ -1,13 +1,16 @@
 import base64
+import colorsys
+import io
 import json
 import os
 from unittest.mock import patch
 
-from PIL import Image
+from PIL import Image, ImageDraw
 
 from odoo.tests import TransactionCase, new_test_user, tagged
 from odoo.tools.misc import file_open, file_path
 
+from odoo.addons.pan_style_pro.models.app_icon import restyle
 from odoo.addons.pan_style_pro.models.ir_ui_menu import APP_ICONS
 
 SETTINGS = "base,static/description/settings.png"
@@ -69,17 +72,19 @@ class TestAppIcons(TransactionCase):
             self.settings.web_icon = web_icon
             self.assertPicture(self._icon())
 
-    def test_an_app_without_an_icon_keeps_the_placeholder(self):
+    def test_an_app_without_an_icon_gets_the_neutral_one(self):
         self.settings.web_icon = False
-        self.assertEqual(self._icon(), "/web/static/img/default_icon_app.png")
+        self.assertIn(f"{APP_ICONS}/app.png", self._icon())
 
     def test_a_removed_icon_stays_removed(self):
         self.settings.web_icon_data = False
-        self.assertNotIn(APP_ICONS, self._icon())
+        self.assertIn(f"{APP_ICONS}/app.png", self._icon())
 
     def test_enterprise_keeps_its_own(self):
         with patch.object(self.registry, "_init_modules", self.registry._init_modules | {"web_enterprise"}):
             self.assertPicture(self._icon())
+            self.settings.web_icon = False
+            self.assertNotIn(APP_ICONS, self._icon())
 
     def test_nothing_is_written(self):
         self._icon()
@@ -91,6 +96,54 @@ class TestAppIcons(TransactionCase):
         """The pictures are the same for everyone, whatever they may read."""
         app = self._app()
         self.assertOurs(self._icon(app, new_test_user(self.env, "icon_employee")))
+
+    def _drawn(self, background, *shapes):
+        """An icon with (color, box, outline width or 0 for filled) on a background."""
+        image = Image.new("RGBA", (128, 128), background)
+        for color, box, width in shapes:
+            fill = None if width else color
+            ImageDraw.Draw(image).rectangle(box, fill=fill, outline=color, width=width or 1)
+        output = io.BytesIO()
+        image.save(output, "PNG")
+        return output.getvalue()
+
+    def _restyled(self, *icon):
+        return Image.open(io.BytesIO(restyle(self._drawn(*icon))))
+
+    def test_a_flat_icon_becomes_a_symbol(self):
+        """A white frame on orange: orange lines, a light inside, nothing around."""
+        ours = self._restyled("#f0932b", ("white", (36, 36, 92, 92), 8))
+        self.assertEqual(ours.size, (192, 192))
+        self.assertEqual(ours.getpixel((2, 2))[3], 0)
+        line, inside = ours.getpixel((20, 96)), ours.getpixel((96, 96))
+        self.assertGreater(min(line[3], inside[3]), 180)
+        self.assertLess(sum(line[:3]), sum(inside[:3]))
+        orange = colorsys.rgb_to_hsv(0xF0 / 255, 0x93 / 255, 0x2B / 255)[0]
+        for tone in (line, inside):
+            self.assertAlmostEqual(colorsys.rgb_to_hsv(*(part / 255 for part in tone[:3]))[0], orange, delta=0.05)
+
+    def test_a_picture_with_more_colours_keeps_them(self):
+        ours = self._restyled("#f0932b", ("white", (20, 20, 50, 50), 0), ("#2255cc", (60, 60, 120, 120), 0))
+        self.assertEqual(ours.getpixel((8, 8))[3], 0, "round corners")
+        self.assertEqual(ours.getpixel((130, 130)), (0x22, 0x55, 0xCC, 255))
+
+    def test_a_symbol_and_an_unreadable_icon_stay(self):
+        for background in ((0, 0, 0, 0), "white"):
+            self.assertIsNone(restyle(self._drawn(background, ("#2255cc", (30, 30, 90, 90), 0))))
+        self.assertIsNone(restyle(b"<svg/>"))
+
+    def test_a_flat_icon_of_others_in_the_menus(self):
+        """In the module it is redrawn, uploaded by somebody it is not."""
+        flat = base64.b64encode(self._drawn("#f0932b", ("white", (36, 36, 92, 92), 8)))
+        menus = type(self.env["ir.ui.menu"])
+        with patch.object(menus, "_compute_web_icon_data", lambda *args: flat):
+            app = self._app()
+            app.write({"web_icon": "other_app,static/description/icon.png"})
+            self.assertEqual(app.web_icon_data, flat)
+            self.assertPicture(self._icon(app))
+            self.assertNotIn(flat.decode(), self._icon(app))
+            app.web_icon_data = self.settings.web_icon_data
+            self.assertIn(self.settings.web_icon_data.decode()[:200], self._icon(app))
 
     def test_the_set(self):
         """Every picture is there and used, a symbol that fills its canvas (the

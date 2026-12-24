@@ -31,6 +31,7 @@ pan_style_pro/
 │   ├── __init__.py
 │   ├── base.py
 │   ├── ir_http.py
+│   ├── app_icon.py
 │   ├── ir_ui_menu.py
 │   ├── pan_view.py
 │   ├── res_config_settings.py
@@ -206,7 +207,7 @@ patch(NavBar.prototype, {
 
 ## App icons
 
-`static/src/img/apps/` has our pictures for Odoo's own apps, `index.json` which `web_icon` gets which file. A picture is 192x192 with only the symbol, about 92% of a transparent canvas: the home menu draws the white tile (`.pan-home-app-icon`) for every app, as Enterprise does. `ir_ui_menu.py` puts their address in `load_web_menus`, on Community and only while the menu still has the picture Odoo ships. Other modules bring their own icon the usual way, `static/description/icon.png`.
+`static/src/img/apps/` has our pictures for Odoo's own apps, `index.json` which `web_icon` gets which file. A picture is 192x192 with only the symbol, about 92% of a transparent canvas: the home menu draws the white tile (`.pan-home-app-icon`) for every app, as Enterprise does. `ir_ui_menu.py` puts their address in `load_web_menus`, on Community and only while the menu still has the picture Odoo ships. An app without an icon gets `app.png`. `app_icon.py` redraws the flat icon of an app of others when the menus load. Other modules bring their own icon the usual way, `static/description/icon.png`.
 
 ---
 

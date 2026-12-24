@@ -40,7 +40,7 @@ It makes its own data and removes it, prints PASS, FAIL or SKIP per scenario, an
 | H22 | Employee | Opens the home menu and the search on Community | Odoo's own apps have an icon in our style | browser, unit |
 | H23 | Administrator | Picks another icon for an app, by path or by upload | That one shows, on the same tile, also in a browser that kept the old one | browser, unit |
 | H24 | Administrator | Installs an app of Odoo after Open Style | It has our icon | unit, once |
-| H25 | Administrator | Installs an app of somebody else, with and without an icon | Its own icon or Odoo's placeholder, on the same tile | unit, once |
+| H25 | Administrator | Installs an app of somebody else, with and without an icon | A white drawing on a flat colour becomes a symbol in two tones of that colour; another picture with a background gets round corners; a symbol stays; without an icon a neutral one of ours | browser, unit |
 | H26 | Administrator | Uninstalls Open Style | Odoo's icons are back | once |
 | H27 | Enterprise user | Opens the home menu | Odoo's icons, unchanged | unit |
 | H21 | Employee | Saved apps or order that is `null`, an object or broken | All apps, in Odoo's order | browser |

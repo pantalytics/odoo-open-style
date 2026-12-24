@@ -34,6 +34,6 @@
  "hr_expense,static/description/icon.png": "hr_expense.png",
  "fleet,static/description/icon.png": "fleet.png",
  "lunch,static/description/icon.png": "lunch.png",
- "data_recycle,static/description/icon.png": "data_recycle.png"
+ "data_recycle,static/description/icon.png": "data_recycle.png",
+ "web,static/img/default_icon_app.png": "app.png"
 }
-
