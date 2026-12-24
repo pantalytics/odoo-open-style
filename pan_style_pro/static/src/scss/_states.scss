@@ -1,0 +1,83 @@
+// What Odoo says with a colour alone: wrong, required, warning, late.
+//
+// The other partials set colours with !important, which beats Odoo's own
+// colour for a state. This one is loaded last and gives each of them back.
+// A new rule with "color: ... !important" on something that can carry a state
+// needs a line here (scenario V16).
+
+// ─── Decorations (text-danger, decoration-danger, ...) ────────────────────────
+
+// Odoo's own text colours: o-text-color() is its function, in this bundle.
+$-pan-states: (
+  danger: o-text-color("danger"),
+  warning: o-text-color("warning"),
+  success: o-text-color("success"),
+  info: o-text-color("info"),
+  primary: var(--pan-accent-text),
+  muted: var(--pan-text-secondary),
+);
+
+@each $state, $color in $-pan-states {
+  .o_list_table thead th.text-#{$state},
+  .o_control_panel .breadcrumb .breadcrumb-item.text-#{$state},
+  .o_control_panel_actions .btn-secondary.text-#{$state},
+  .o_main_navbar .o_menu_systray .text-#{$state}.text-#{$state}:not(.btn-primary):not(.badge),
+  .o-form-buttonbox .oe_stat_button .text-#{$state}.text-#{$state},
+  .o_notification_manager .o_notification .o_notification_content.text-#{$state},
+  .o_horizontal_separator.text-#{$state},
+  .alert.text-#{$state},
+  .alert a.text-#{$state}:not(.btn),
+  .dropdown-item.text-#{$state}:not(.active) {
+    &, &:hover, &:focus {
+      color: $color !important;
+    }
+  }
+}
+
+// ─── Fields ───────────────────────────────────────────────────────────────────
+
+.o_required_modifier .o_input,
+.o_input.o_required_modifier {
+  border-color: var(--pan-accent-text) !important;
+}
+
+.o_field_invalid .o_input,
+.o_input.o_field_invalid,
+.o_input.o_invalid,
+.form-control.is-invalid,
+.form-select.is-invalid {
+  border-color: var(--pan-danger-text) !important;
+}
+
+.form-control.is-valid,
+.form-select.is-valid {
+  border-color: var(--pan-success-text) !important;
+}
+
+// Of a set of properties only the empty label is wrong, not every field in it.
+.o_field_properties.o_field_invalid .o_input {
+  border-color: var(--pan-border-strong) !important;
+}
+
+.o_list_table .o_selected_row > .o_data_cell:not(.o_readonly_modifier) {
+  &.o_required_modifier {
+    border-bottom-color: var(--pan-accent-text) !important;
+  }
+
+  &.o_invalid_cell:not(:focus-within) {
+    border-bottom-color: var(--pan-danger-text) !important;
+  }
+}
+
+// ─── A tab with a wrong field on it ───────────────────────────────────────────
+
+.o_notebook .nav-tabs .nav-link.o_page_invalid {
+  &, &:hover, &:active, &.active {
+    color: var(--pan-danger-text) !important;
+    background: rgba(var(--pan-danger-rgb), 0.1) !important;
+  }
+
+  &.active, &:active {
+    border-bottom-color: var(--pan-danger-text) !important;
+  }
+}

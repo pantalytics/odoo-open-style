@@ -4,7 +4,7 @@
 
 `odoo-open-style` — Open Style by Pantalytics (formerly Style Pro) for Odoo 19 and 20 (Community + Enterprise).
 
-Gives Odoo a modern, consumer-grade look and feel (think Linear/Vercel) using the Pantalytics brand. Four Odoo modules: `pan_style_pro` (Community-compatible base), `pan_style_pro_enterprise` (auto-install bridge for Enterprise features), `pan_style_pro_knowledge` (auto-install bridge for the public Knowledge sidebar) and `pan_style_pro_search` (smart search in every model, off by default; see docs/SMART_SEARCH.md).
+Gives Odoo a modern, consumer-grade look and feel (think Linear/Vercel) using the Pantalytics brand. Four Odoo modules: `pan_style_pro` (Community-compatible base), `pan_style_pro_enterprise` (auto-install bridge for Enterprise features), `pan_style_pro_knowledge` (auto-install bridge for the public Knowledge sidebar) and `pan_style_pro_search` (smart search in every model, on from a new install; see docs/SMART_SEARCH.md).
 
 ## Brand tokens (source of truth: `pantalytics-brand/src/pages/kleuren.astro`)
 
@@ -17,6 +17,7 @@ Gives Odoo a modern, consumer-grade look and feel (think Linear/Vercel) using th
 - **Font:** Murecho, one typeface: 500 headings, labels and buttons, 400 body (brand.pantalytics.com/en/typography)
 - **No shadows:** elevation is a 1px border; `--pan-shadow-*` are `none`
 - **Text on accent:** `--pan-accent-foreground` (white light, `#001d21` dark)
+- **Accent as text or icon:** `--pan-accent-text`, `--pan-accent-text-hover`, never `--pan-accent`: `pan_style_service.js` picks a shade of at least 4.5:1
 - **Prefix all tokens with:** `--pan-`
 
 ## Architecture
@@ -36,7 +37,7 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for full details.
 | `pan_style_pro` | `web` | No | All Community-compatible styling, navbar search bar, app icons |
 | `pan_style_pro_enterprise` | `pan_style_pro`, `web_enterprise` | **Yes** | Home menu patch, dark mode after Enterprise's own |
 | `pan_style_pro_knowledge` | `pan_style_pro_enterprise`, `website_knowledge` | **Yes** | Public Knowledge sidebar: a caret only on pages with children. One JSON route, one OWL patch, one template extension |
-| `pan_style_pro_search` | `pan_style_pro`, `mail` | **Yes** | Smart search in every model: words in any order, typos (pg_trgm), best match first. Fields come from each model's search view; descriptions and chatter through a full-text index. Off until switched on in Settings > Open Style. See [docs/SMART_SEARCH.md](docs/SMART_SEARCH.md) |
+| `pan_style_pro_search` | `pan_style_pro`, `mail` | **Yes** | Smart search in every model: words in any order, typos (pg_trgm), best match first. Fields come from each model's search view; descriptions and chatter through a full-text index. On from a new install (`post_init_hook`), switched off in Settings > Open Style. See [docs/SMART_SEARCH.md](docs/SMART_SEARCH.md) |
 
 ## Conventions
 

@@ -106,10 +106,10 @@
         &:hover,
         &:focus-visible {
           border-color: var(--pan-accent);
-          color: var(--pan-accent) !important;
+          color: var(--pan-accent-text) !important;
 
           &::after {
-            color: var(--pan-accent);
+            color: var(--pan-accent-text);
             transform: translateX(2px);
           }
         }
@@ -124,14 +124,14 @@
 
   // Inline links only: the article index renders its rows as d-flex links
   a:not(.btn):not(.d-flex) {
-    color: var(--pan-accent);
+    color: var(--pan-accent-text);
     text-decoration: underline;
     text-decoration-color: rgba(var(--pan-accent-rgb), 0.35);
     text-underline-offset: 0.2em;
     transition: text-decoration-color 0.15s;
 
     &:hover {
-      text-decoration-color: var(--pan-accent);
+      text-decoration-color: var(--pan-accent-text);
     }
   }
 
@@ -249,7 +249,7 @@
   }
 
   .o_article .o_article_handle:has(:focus-visible) {
-    outline: 2px solid var(--pan-accent);
+    outline: 2px solid var(--pan-accent-text);
     outline-offset: -2px;
   }
 
@@ -271,7 +271,7 @@
 
     &.o_article_active {
       background-color: rgba(var(--pan-accent-rgb), 0.1);
-      color: var(--pan-accent);
+      color: var(--pan-accent-text);
       font-weight: 500;
 
       &:hover {
@@ -280,7 +280,7 @@
 
       .o_article_name,
       a {
-        color: var(--pan-accent);
+        color: var(--pan-accent-text);
       }
 
       .o_article_icon:hover {
@@ -425,7 +425,7 @@ html body .o_knowledge_public_view {
 
     &:hover {
       border-color: var(--pan-accent);
-      color: var(--pan-accent);
+      color: var(--pan-accent-text);
     }
   }
 

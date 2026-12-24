@@ -5,6 +5,14 @@ from odoo.tools import SQL
 from .models.base import FOLD_FROM
 
 
+def _post_init_hook(env):
+    """A new install searches records from the start. An upgrade does not run
+    this, so a database that has smart search off keeps it off."""
+    # Not through the settings page: that saves every other setting again too.
+    env.ref("base.group_user")._apply_group(env.ref("pan_style_pro_search.group_smart_search"))
+    env["res.config.settings"]._pan_smart_search_trigger(True)
+
+
 def _uninstall_hook(env):
     """Leave standard Odoo behind: the cron's trigram indexes sit on other
     modules' tables, where they would cost disk and every write for good."""

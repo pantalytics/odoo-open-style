@@ -46,7 +46,13 @@ class Base(models.AbstractModel):
             # Lives on another table, which gets its own index.
             return False
         cr = self.env.cr
-        cr.execute("SELECT reltuples FROM pg_class WHERE relname = %s AND relkind = 'r'", [self._table])
+        # The planner's count stands still between two analyses, the live count
+        # follows an import within seconds.
+        cr.execute(
+            """SELECT CASE WHEN reltuples < 0 THEN -1 ELSE greatest(reltuples, pg_stat_get_live_tuples(oid)) END
+               FROM pg_class WHERE relname = %s AND relkind = 'r'""",
+            [self._table],
+        )
         row = cr.fetchone()
         if row and row[0] < 0:
             # Never analyzed yet (fresh table): PostgreSQL reports -1. Count.

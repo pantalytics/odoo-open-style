@@ -15,30 +15,96 @@ msgstr ""
 "Language: nl\n"
 
 #. module: pan_style_pro_search
-#. odoo-python
-#: code:addons/pan_style_pro_search/models/base.py:0
-#: model:res.groups,name:pan_style_pro_search.group_smart_search
-msgid "Smart search"
-msgstr "Slim zoeken"
+#: model:ir.model,name:pan_style_pro_search.model_base
+msgid "Base"
+msgstr "Basis"
 
 #. module: pan_style_pro_search
-#: model:ir.model.fields,field_description:pan_style_pro_search.field_res_config_settings__group_pan_smart_search
-msgid "Use smart search"
-msgstr "Slim zoeken gebruiken"
+#: model:ir.model,name:pan_style_pro_search.model_res_config_settings
+msgid "Config Settings"
+msgstr "Configuratie-instellingen"
 
 #. module: pan_style_pro_search
-#: model:ir.model.fields,help:pan_style_pro_search.field_res_config_settings__group_pan_smart_search
-msgid ""
-"Search with separate words in any order, tolerant of typos, best match "
-"first. Applies to every search bar, search dialog and dropdown."
-msgstr ""
-"Zoek met losse woorden in elke volgorde, ook met typfouten, beste match "
-"bovenaan. Geldt voor elke zoekbalk, elk zoekvenster en elke dropdown."
+#: model:ir.model.fields,field_description:pan_style_pro_search.field_ir_model__display_name
+#: model:ir.model.fields,field_description:pan_style_pro_search.field_mail_message__display_name
+#: model:ir.model.fields,field_description:pan_style_pro_search.field_mail_thread__display_name
+#: model:ir.model.fields,field_description:pan_style_pro_search.field_pan_smart_search_content__display_name
+#: model:ir.model.fields,field_description:pan_style_pro_search.field_pan_smart_search_global__display_name
+#: model:ir.model.fields,field_description:pan_style_pro_search.field_pan_smart_search_usage__display_name
+#: model:ir.model.fields,field_description:pan_style_pro_search.field_res_config_settings__display_name
+msgid "Display Name"
+msgstr "Schermnaam"
 
 #. module: pan_style_pro_search
+#: model:ir.model,name:pan_style_pro_search.model_mail_thread
+msgid "Email Thread"
+msgstr "E-mail discussie"
+
+#. module: pan_style_pro_search
+#: model:ir.model.fields,field_description:pan_style_pro_search.field_ir_model__id
+#: model:ir.model.fields,field_description:pan_style_pro_search.field_mail_message__id
+#: model:ir.model.fields,field_description:pan_style_pro_search.field_mail_thread__id
+#: model:ir.model.fields,field_description:pan_style_pro_search.field_pan_smart_search_content__id
+#: model:ir.model.fields,field_description:pan_style_pro_search.field_pan_smart_search_global__id
+#: model:ir.model.fields,field_description:pan_style_pro_search.field_pan_smart_search_usage__id
+#: model:ir.model.fields,field_description:pan_style_pro_search.field_res_config_settings__id
+msgid "ID"
+msgstr "ID"
+
+#. module: pan_style_pro_search
+#: model:ir.model.fields,field_description:pan_style_pro_search.field_pan_smart_search_content__indexed_at
+msgid "Indexed At"
+msgstr "Geïndexeerd op"
+
+#. module: pan_style_pro_search
+#: model:ir.model,name:pan_style_pro_search.model_mail_message
+#: model:ir.model.fields,field_description:pan_style_pro_search.field_pan_smart_search_content__message_id
+msgid "Message"
+msgstr "Bericht"
+
+#. module: pan_style_pro_search
+#: model:ir.model.fields,field_description:pan_style_pro_search.field_pan_smart_search_content__model
+#: model:ir.model.fields,field_description:pan_style_pro_search.field_pan_smart_search_usage__model
+msgid "Model"
+msgstr "Model"
+
+#. module: pan_style_pro_search
+#: model:ir.model,name:pan_style_pro_search.model_ir_model
+msgid "Models"
+msgstr "Modellen"
+
+#. module: pan_style_pro_search
+#. odoo-javascript
+#: code:addons/pan_style_pro_search/static/src/js/smart_search_command_provider.js:0
+msgid "Records"
+msgstr "Records"
+
+#. module: pan_style_pro_search
+#: model:ir.model.fields,field_description:pan_style_pro_search.field_pan_smart_search_content__res_id
+#: model:ir.model.fields,field_description:pan_style_pro_search.field_pan_smart_search_usage__res_id
+msgid "Res"
+msgstr "Record"
+
+#. module: pan_style_pro_search
+#: model:ir.model.fields,field_description:pan_style_pro_search.field_pan_smart_search_usage__score
+msgid "Score"
+msgstr "Score"
+
+#. module: pan_style_pro_search
+#. odoo-javascript
+#: code:addons/pan_style_pro_search/static/src/js/search_more_patch.js:0
 #: model_terms:ir.ui.view,arch_db:pan_style_pro_search.res_config_settings_view_form
 msgid "Search"
 msgstr "Zoeken"
+
+#. module: pan_style_pro_search
+#: model:res.groups,comment:pan_style_pro_search.group_smart_search
+msgid ""
+"Search bars and dropdowns use smart search. Managed by Settings > Open "
+"Style."
+msgstr ""
+"Zoekbalken en dropdowns gebruiken slim zoeken. Beheerd via Instellingen > "
+"Open Style."
 
 #. module: pan_style_pro_search
 #: model_terms:ir.ui.view,arch_db:pan_style_pro_search.res_config_settings_view_form
@@ -50,23 +116,120 @@ msgstr ""
 "                                beste match bovenaan. De standaard zoekvelden en filters blijven."
 
 #. module: pan_style_pro_search
-#: model:res.groups,comment:pan_style_pro_search.group_smart_search
-msgid "Search bars and dropdowns use smart search. Managed by Settings > Open Style."
-msgstr "Zoekbalken en dropdowns gebruiken slim zoeken. Beheerd via Instellingen > Open Style."
+#: model:ir.model.fields,help:pan_style_pro_search.field_res_config_settings__group_pan_smart_search
+msgid ""
+"Search with separate words in any order, tolerant of typos, best match "
+"first. Applies to every search bar, search dialog and dropdown."
+msgstr ""
+"Zoek met losse woorden in elke volgorde, ook met typfouten, beste match "
+"bovenaan. Geldt voor elke zoekbalk, elk zoekvenster en elke dropdown."
 
 #. module: pan_style_pro_search
-#: model:ir.cron,cron_name:pan_style_pro_search.ir_cron_smart_search_indexes
-msgid "Smart search: trigram indexes on large tables"
-msgstr "Slim zoeken: trigram-indexen op grote tabellen"
+#: model:ir.model.fields,help:pan_style_pro_search.field_base__x_smart_search
+#: model:ir.model.fields,help:pan_style_pro_search.field_pan_dashboards_dso__x_smart_search
+#: model:ir.model.fields,help:pan_style_pro_search.field_pan_dashboards_receivable__x_smart_search
+#: model:ir.model.fields,help:pan_style_pro_search.field_pan_documents_setup__x_smart_search
+#: model:ir.model.fields,help:pan_style_pro_search.field_pan_documents_storage_provider__x_smart_search
+#: model:ir.model.fields,help:pan_style_pro_search.field_pan_documents_storage_provider_fake__x_smart_search
+#: model:ir.model.fields,help:pan_style_pro_search.field_pan_fsm_photo__x_smart_search
+#: model:ir.model.fields,help:pan_style_pro_search.field_pan_helpdesk_assistant__x_smart_search
+#: model:ir.model.fields,help:pan_style_pro_search.field_pan_l10n_nl_compare_line__x_smart_search
+#: model:ir.model.fields,help:pan_style_pro_search.field_pan_l10n_nl_icp_line__x_smart_search
+#: model:ir.model.fields,help:pan_style_pro_search.field_pan_sign_mixin__x_smart_search
+#: model:ir.model.fields,help:pan_style_pro_search.field_pan_sign_send__x_smart_search
+#: model:ir.model.fields,help:pan_style_pro_search.field_pan_sign_send_signer__x_smart_search
+#: model:ir.model.fields,help:pan_style_pro_search.field_pan_sign_tag__x_smart_search
+#: model:ir.model.fields,help:pan_style_pro_search.field_pan_smart_search_content__x_smart_search
+#: model:ir.model.fields,help:pan_style_pro_search.field_pan_smart_search_global__x_smart_search
+#: model:ir.model.fields,help:pan_style_pro_search.field_pan_smart_search_usage__x_smart_search
+#: model:ir.model.fields,help:pan_style_pro_search.field_pan_view__x_smart_search
+#: model:ir.model.fields,help:pan_style_pro_search.field_res_config_settings__x_smart_search
+msgid ""
+"Search with separate words in any order, tolerant of typos. Results are "
+"ranked best match first."
+msgstr ""
+"Zoek met losse woorden in elke volgorde, ook met typfouten. De beste match "
+"staat bovenaan."
 
 #. module: pan_style_pro_search
 #. odoo-javascript
-#: code:addons/pan_style_pro_search/static/src/js/smart_search_command_provider.js:0
-msgid "Records"
-msgstr "Records"
+#: code:addons/pan_style_pro_search/static/src/js/search_more_patch.js:0
+msgid "Search: %s"
+msgstr "Zoeken: %s"
+
+#. module: pan_style_pro_search
+#. odoo-python
+#: code:addons/pan_style_pro_search/models/base.py:0
+#: model:ir.model.fields,field_description:pan_style_pro_search.field_base__x_smart_search
+#: model:ir.model.fields,field_description:pan_style_pro_search.field_pan_dashboards_dso__x_smart_search
+#: model:ir.model.fields,field_description:pan_style_pro_search.field_pan_dashboards_receivable__x_smart_search
+#: model:ir.model.fields,field_description:pan_style_pro_search.field_pan_documents_setup__x_smart_search
+#: model:ir.model.fields,field_description:pan_style_pro_search.field_pan_documents_storage_provider__x_smart_search
+#: model:ir.model.fields,field_description:pan_style_pro_search.field_pan_documents_storage_provider_fake__x_smart_search
+#: model:ir.model.fields,field_description:pan_style_pro_search.field_pan_fsm_photo__x_smart_search
+#: model:ir.model.fields,field_description:pan_style_pro_search.field_pan_helpdesk_assistant__x_smart_search
+#: model:ir.model.fields,field_description:pan_style_pro_search.field_pan_l10n_nl_compare_line__x_smart_search
+#: model:ir.model.fields,field_description:pan_style_pro_search.field_pan_l10n_nl_icp_line__x_smart_search
+#: model:ir.model.fields,field_description:pan_style_pro_search.field_pan_sign_mixin__x_smart_search
+#: model:ir.model.fields,field_description:pan_style_pro_search.field_pan_sign_send__x_smart_search
+#: model:ir.model.fields,field_description:pan_style_pro_search.field_pan_sign_send_signer__x_smart_search
+#: model:ir.model.fields,field_description:pan_style_pro_search.field_pan_sign_tag__x_smart_search
+#: model:ir.model.fields,field_description:pan_style_pro_search.field_pan_smart_search_content__x_smart_search
+#: model:ir.model.fields,field_description:pan_style_pro_search.field_pan_smart_search_global__x_smart_search
+#: model:ir.model.fields,field_description:pan_style_pro_search.field_pan_smart_search_usage__x_smart_search
+#: model:ir.model.fields,field_description:pan_style_pro_search.field_pan_view__x_smart_search
+#: model:ir.model.fields,field_description:pan_style_pro_search.field_res_config_settings__x_smart_search
+#: model:res.groups,name:pan_style_pro_search.group_smart_search
+msgid "Smart search"
+msgstr "Slim zoeken"
 
 #. module: pan_style_pro_search
 #. odoo-javascript
 #: code:addons/pan_style_pro_search/static/src/js/search_more_patch.js:0
 msgid "Smart search: %s"
 msgstr "Slim zoeken: %s"
+
+#. module: pan_style_pro_search
+#: model:ir.model,name:pan_style_pro_search.model_pan_smart_search_content
+msgid "Smart search: descriptions and chatter"
+msgstr "Slim zoeken: beschrijvingen en chatter"
+
+#. module: pan_style_pro_search
+#: model:ir.model,name:pan_style_pro_search.model_pan_smart_search_global
+msgid "Smart search: everything at once"
+msgstr "Slim zoeken: alles tegelijk"
+
+#. module: pan_style_pro_search
+#: model:ir.actions.server,name:pan_style_pro_search.ir_cron_smart_search_content_ir_actions_server
+msgid "Smart search: index descriptions and chatter"
+msgstr "Slim zoeken: beschrijvingen en chatter indexeren"
+
+#. module: pan_style_pro_search
+#: model:ir.actions.server,name:pan_style_pro_search.ir_cron_smart_search_indexes_ir_actions_server
+msgid "Smart search: trigram indexes on large tables"
+msgstr "Slim zoeken: trigram-indexen op grote tabellen"
+
+#. module: pan_style_pro_search
+#: model:ir.model,name:pan_style_pro_search.model_pan_smart_search_usage
+msgid "Smart search: usage per record"
+msgstr "Slim zoeken: gebruik per record"
+
+#. module: pan_style_pro_search
+#: model:ir.actions.server,name:pan_style_pro_search.ir_cron_smart_search_usage_ir_actions_server
+msgid "Smart search: usage statistics for ranking"
+msgstr "Slim zoeken: gebruiksstatistieken voor de volgorde"
+
+#. module: pan_style_pro_search
+#: model:ir.model.fields,field_description:pan_style_pro_search.field_pan_smart_search_content__source
+msgid "Source"
+msgstr "Bron"
+
+#. module: pan_style_pro_search
+#: model:ir.model.fields,field_description:pan_style_pro_search.field_res_config_settings__group_pan_smart_search
+msgid "Use smart search"
+msgstr "Slim zoeken gebruiken"
+
+#. module: pan_style_pro_search
+#: model:ir.model.fields,field_description:pan_style_pro_search.field_pan_smart_search_usage__uses
+msgid "Uses"
+msgstr "Aantal keer gebruikt"

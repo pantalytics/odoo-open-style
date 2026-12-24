@@ -69,28 +69,52 @@ const resetHome = async (page) => {
     if (me) await rpc(page, "res.users.settings", "write", [[me.id], { hidden_apps: false, homemenu_config: false }]);
 };
 // Contrast ratio of the first element's text against the colour behind it.
-const contrast = (page, selector) =>
-    page.locator(selector).first().evaluate((el) => {
-        let opacity = 1;
-        for (let e = el; e; e = e.parentElement) opacity *= +getComputedStyle(e).opacity;
-        const parse = (s) => (s.match(/[\d.]+/g) || [0, 0, 0, 0]).map(Number);
-        const over = (f, b) => [0, 1, 2].map((i) => f[i] * (f[3] ?? 1) + b[i] * (1 - (f[3] ?? 1)));
-        const stack = [];
-        for (let e = el; e; e = e.parentElement) {
-            const c = parse(getComputedStyle(e).backgroundColor);
-            stack.push(c);
-            if ((c[3] ?? 1) === 1) break;
+const contrastOf = (el) => {
+    let opacity = 1;
+    for (let e = el; e; e = e.parentElement) opacity *= +getComputedStyle(e).opacity;
+    const parse = (s) => (s.match(/[\d.]+/g) || [0, 0, 0, 0]).map(Number);
+    const over = (f, b) => [0, 1, 2].map((i) => f[i] * (f[3] ?? 1) + b[i] * (1 - (f[3] ?? 1)));
+    const stack = [];
+    for (let e = el; e; e = e.parentElement) {
+        const c = parse(getComputedStyle(e).backgroundColor);
+        stack.push(c);
+        if ((c[3] ?? 1) === 1) break;
+    }
+    const back = stack.reverse().reduce((b, c) => over(c, b), [255, 255, 255]);
+    const lum = (c) => {
+        const [r, g, b] = c.map((v) => ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const text = parse(getComputedStyle(el).color);
+    const a = lum(over([...text.slice(0, 3), (text[3] ?? 1) * opacity], back));
+    const b = lum(back);
+    return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+};
+const contrast = (page, selector) => page.locator(selector).first().evaluate(contrastOf);
+// Every text and icon on the screen in the accent colour (or its text shade),
+// with its contrast.
+const accentTexts = (page) =>
+    page.evaluate((source) => {
+        const contrastOf = eval(`(${source})`);
+        const probe = document.createElement("span");
+        document.body.append(probe);
+        const colors = new Set();
+        for (const name of ["accent", "accent-hover", "accent-text", "accent-text-hover", "navbar-active"]) {
+            probe.style.color = "";
+            probe.style.color = `var(--pan-${name}, rgb(1, 2, 3))`;
+            colors.add(getComputedStyle(probe).color);
         }
-        const back = stack.reverse().reduce((b, c) => over(c, b), [255, 255, 255]);
-        const lum = (c) => {
-            const [r, g, b] = c.map((v) => ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
-            return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-        };
-        const text = parse(getComputedStyle(el).color);
-        const a = lum(over([...text.slice(0, 3), (text[3] ?? 1) * opacity], back));
-        const b = lum(back);
-        return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
-    });
+        probe.remove();
+        // White or the brand's dark teal on the navbar is not the accent.
+        for (const color of ["rgb(1, 2, 3)", "rgb(255, 255, 255)", "rgb(0, 29, 33)"]) colors.delete(color);
+        return [...document.querySelectorAll("body *")]
+            .filter((el) => {
+                const own = [...el.childNodes].some((node) => node.nodeType === 3 && node.textContent.trim());
+                const icon = /(^| )(fa|oi) /.test(el.getAttribute("class") || "");
+                return (own || icon) && el.checkVisibility({ visibilityProperty: true, opacityProperty: true }) && el.getClientRects().length && colors.has(getComputedStyle(el).color);
+            })
+            .map((el) => ({ what: `${el.tagName}.${el.getAttribute("class") || ""} "${el.textContent.trim().slice(0, 20)}"`, ratio: contrastOf(el) }));
+    }, contrastOf.toString());
 const names = (page) => page.$$eval(".pan-home-apps:not(.pan-home-apps-hidden) .pan-home-app-name", (els) => els.map((el) => el.textContent));
 const noOverflow = async (page, where) => {
     const [content, width] = await page.evaluate(() => [document.scrollingElement.scrollWidth, innerWidth]);
@@ -99,6 +123,31 @@ const noOverflow = async (page, where) => {
 
 const SKIP = (reason) => Object.assign(new Error(reason), { skip: true });
 const installed = async (page, module) => (await rpc(page, "ir.module.module", "search_count", [[["name", "=", module], ["state", "=", "installed"]]])) > 0;
+// A scenario that runs on the light page and, where there is a dark mode
+// module, on the dark one. Each in a browser of its own: one that was here
+// before draws a changed view from its cache once more.
+const lightAndDark = (run) => async (page) => {
+    const once = async (mode) => {
+        const own = await login();
+        try {
+            check(!!(await own.$('link[href*="assets_web_dark"]')) === (mode === "dark"), `page is not ${mode}`);
+            await run(own, mode);
+            check(!own.errors.length, `JavaScript error: ${own.errors[0]}`);
+        } catch (error) {
+            throw new Error(`${mode}: ${error.message}`);
+        } finally {
+            await own.context().close();
+        }
+    };
+    await once("light");
+    if (!(await installed(page, "web_dark_mode"))) return;
+    await rpc(page, "res.users", "write", [[2], { dark_mode: true, dark_mode_device_dependent: false }]);
+    try {
+        await once("dark");
+    } finally {
+        await rpc(page, "res.users", "write", [[2], { dark_mode: false }]);
+    }
+};
 const PNG = {
     // drawn in the page (a side that scales below one pixel, such as
     // 4000x20, is a ZeroDivisionError in Odoo itself)
@@ -937,6 +986,225 @@ const scenarios = {
         check(!(await page.$(".o_home_menu")), "home menu on the portal");
         await context.close();
     },
+    "T21 accent as text is readable with a pale, a middle and a dark accent": lightAndDark(async (page, mode) => {
+        const [lead] = (await installed(page, "crm")) ? await rpc(page, "crm.lead", "search", [[["type", "=", "opportunity"]]], { limit: 1 }) : [];
+        const [partner] = await rpc(page, "res.partner", "search", [[["is_company", "=", true]]], { limit: 1 });
+        const screens = [
+            ["contacts?view_type=kanban", ".o_kanban_view"],
+            ["contacts?view_type=list", ".o_list_view"],
+            [`contacts/${partner}`, ".o_form_view"],
+            ["action-base.action_res_users", ".o_list_view"],
+            ["action-base.open_module_tree", ".o_kanban_view"],
+            ["action-base.action_res_company_form", ".o_list_view, .o_form_view"],
+            ["settings", ".o_setting_container"],
+            ["discuss", ".o-mail-Discuss"],
+            ...(lead
+                ? [
+                      ["crm", ".o_kanban_view"],
+                      [`crm/${lead}`, ".o_form_view"],
+                      ["action-crm.crm_lead_all_leads", ".o_list_view, .o_kanban_view"],
+                      ["action-crm.crm_opportunity_report_action", ".o_graph_view, .o_pivot_view"],
+                  ]
+                : []),
+        ];
+        const wrong = new Set();
+        let measured = 0;
+        try {
+            for (const accent of ["#ffe88a", "#e07b39", "#1f3a5f"]) {
+                const prefix = mode === "dark" ? "x_pan_dark_accent" : "x_pan_accent";
+                await settings(page, { [`${prefix}_color`]: accent, [`${prefix}_hover_color`]: accent });
+                for (const [path, selector] of screens) {
+                    await open(page, path, selector);
+                    const look = async (where) => {
+                        const texts = await accentTexts(page);
+                        measured += texts.length;
+                        for (const { what, ratio } of texts) {
+                            if (ratio < 4.5) wrong.add(`${mode} ${accent} ${where}: ${what} ${ratio.toFixed(2)}`);
+                        }
+                    };
+                    await look(path);
+                    const pager = await page.$(".o_pager_next");
+                    if (pager) {
+                        await pager.hover({ force: true });
+                        await rest(page, 200);
+                        await look(`${path}, pager`);
+                    }
+                    const menu = await page.$(".o_searchview_dropdown_toggler");
+                    if (menu) {
+                        await menu.click();
+                        await rest(page, 200);
+                        await look(`${path}, filters`);
+                        await page.keyboard.press("Escape");
+                    }
+                }
+            }
+        } finally {
+            await resetColors(page);
+        }
+        if (process.env.TIMES) console.log(`     ${measured} texts measured`, [...wrong].join("\n"));
+        check(measured > 100, `only ${measured} texts in the accent color`);
+        check(!wrong.size, `${wrong.size} of ${measured}: ${[...wrong].slice(0, 5).join(" | ")}`);
+    }),
+    "V15 a required field missing on another tab: the tab, the label and the field show it": lightAndDark(async (page) => {
+        const id = [await rpc(page, "res.partner", "create", [{ name: "E2E Required" }])].flat()[0];
+        const [parent] = await rpc(page, "ir.model.data", "search_read", [[["module", "=", "base"], ["name", "=", "view_partner_form"]], ["res_id"]]);
+        const view = [
+            await rpc(page, "ir.ui.view", "create", [
+                {
+                    name: "E2E required reference",
+                    model: "res.partner",
+                    inherit_id: parent.res_id,
+                    priority: 999,
+                    arch: `<xpath expr="//page[@name='sales_purchases']//field[@name='ref']" position="attributes"><attribute name="required">1</attribute></xpath>`,
+                },
+            ]),
+        ].flat()[0];
+        const style = (selector, name) => page.locator(selector).first().evaluate((el, name) => getComputedStyle(el)[name], name);
+        try {
+            await open(page, `contacts/${id}`, ".o_form_view .o_notebook");
+            const tab = ".o_notebook .nav-link[name='sales_purchases']";
+            const good = ".o_notebook .nav-link:not(.o_page_invalid):not(.active)";
+            const before = [await style(good, "color"), await style(good, "backgroundColor")];
+            const save = ".o_form_status_indicator_buttons";
+            check((await style(save, "visibility")) === "hidden", "save and discard show without a change");
+            await page.fill(".o_field_widget[name='name'] input, .o_field_widget[name='name'] textarea", "E2E Required too");
+            await page.keyboard.press("Tab");
+            await rest(page);
+            check((await style(save, "visibility")) === "visible", "an unsaved change does not show");
+            // Odoo disables Save once it knows that a field is missing.
+            if (await page.isEnabled(".o_form_button_save")) await page.click(".o_form_button_save");
+            await page.waitForSelector(".o_notebook .o_page_invalid");
+            await page.waitForSelector(".o_form_status_indicator .text-danger");
+            const red = (color) => {
+                const [r, g, b] = color.match(/[\d.]+/g).map(Number);
+                return r > g + 60 && r > b + 60;
+            };
+            const marked = async (state) => {
+                await rest(page, 300);
+                const [color, back] = [await style(tab, "color"), await style(tab, "backgroundColor")];
+                check(red(color) && back !== before[1], `${state} tab ${color} on ${back}, a good one ${before}`);
+                const ratio = await contrast(page, tab);
+                check(ratio >= 4.5, `${state} tab ${ratio.toFixed(2)}`);
+            };
+            await page.mouse.move(5, 5);
+            await marked("closed");
+            await page.hover(tab);
+            await marked("hovered");
+            await page.click(tab);
+            await page.mouse.move(5, 5);
+            await marked("open");
+            const field = ".o_field_widget[name='ref']";
+            check(red(await style(".o_form_label[for^='ref']", "color")), "the label is not red");
+            check(red(await style(`${field} input`, "borderBottomColor")), "the line under the field is not red");
+            check(red(await style(".o_form_status_indicator .text-danger", "color")), "the warning next to the title is not red");
+            await page.fill(`${field} input`, "E2E");
+            await page.keyboard.press("Tab");
+            await rest(page);
+            const needed = await style(`${field} input`, "borderBottomColor");
+            const plain = await style(".o_field_widget[name='phone'] input", "borderBottomColor");
+            check(needed !== plain, `a required field looks as any other: ${needed}`);
+            await page.click(".o_form_button_save");
+            await page.waitForSelector(".o_notebook .o_page_invalid", { state: "detached" });
+        } finally {
+            await rpc(page, "ir.ui.view", "unlink", [[view]]);
+            await rpc(page, "res.partner", "unlink", [[id]]);
+        }
+    }),
+    "V16 what Odoo says with a color alone keeps its color": lightAndDark(async (page) => {
+        const [parent] = await rpc(page, "ir.model.data", "search_read", [[["module", "=", "base"], ["name", "=", "view_partner_tree"]], ["res_id"]]);
+        const view = [
+            await rpc(page, "ir.ui.view", "create", [
+                {
+                    name: "E2E colored rows",
+                    model: "res.partner",
+                    inherit_id: parent.res_id,
+                    priority: 999,
+                    arch: `<data><xpath expr="/list" position="attributes"><attribute name="decoration-danger">is_company</attribute></xpath><xpath expr="//field[@name='email']" position="attributes"><attribute name="decoration-success">not is_company</attribute></xpath></data>`,
+                },
+            ]),
+        ].flat()[0];
+        const lost = [];
+        try {
+            await open(page, "contacts?view_type=list", ".o_list_view .o_data_row");
+            const cells = await page.evaluate(() => {
+                const color = (selector) => {
+                    const el = document.querySelector(selector);
+                    return el && getComputedStyle(el).color;
+                };
+                return [
+                    color(".o_data_row:not(.text-danger) td[name='complete_name']"),
+                    color(".o_data_row.text-danger td[name='complete_name']"),
+                    color(".o_data_row:not(.text-danger) td[name='email'].text-success, .o_data_row:not(.text-danger) td[name='email'] .text-success"),
+                ];
+            });
+            check(cells.every(Boolean), `rows not found: ${cells}`);
+            if (new Set(cells).size !== 3) lost.push(`rows in a list ${cells}`);
+        } finally {
+            await rpc(page, "ir.ui.view", "unlink", [[view]]);
+        }
+        // Odoo's own markup around each state, next to the same without it.
+        const row = (tr, td) => `<div class="o_list_view"><div class="o_list_renderer"><table class="o_list_table table table-sm table-hover"><tbody><tr class="o_data_row ${tr}"><td class="o_data_cell ${td}">x</td></tr></tbody></table></div></div>`;
+        const field = (cls, input) => `<div class="o_form_view o_field_highlight"><div class="o_field_widget ${cls}">${input}</div></div>`;
+        const places = {
+            "list row": (s) => row(s, "t"),
+            "list cell": (s) => row("", `t ${s}`),
+            "list header": (s) => `<table class="o_list_table table"><thead><tr><th class="t ${s}">x</th></tr></thead></table>`,
+            "menu item": (s) => `<div class="o-dropdown--menu dropdown-menu show position-static"><a class="dropdown-item o-dropdown-item t ${s}">x</a></div>`,
+            "stat value": (s) => `<div class="o-form-buttonbox"><button class="btn oe_stat_button"><span class="o_stat_value t ${s}">3</span></button></div>`,
+            "stat label": (s) => `<div class="o-form-buttonbox"><button class="btn oe_stat_button"><span class="o_stat_text t ${s}">x</span></button></div>`,
+            "stat icon": (s) => `<div class="o-form-buttonbox"><button class="btn oe_stat_button"><i class="fa fa-star o_button_icon t ${s}"></i></button></div>`,
+            "action button": (s) => `<div class="o_control_panel_actions"><button class="btn btn-secondary t ${s}">x</button></div>`,
+            breadcrumb: (s) => `<div class="o_control_panel"><ol class="breadcrumb"><li class="breadcrumb-item active t ${s}">x</li></ol></div>`,
+            separator: (s) => `<div class="o_horizontal_separator t ${s}">x</div>`,
+            toast: (s) => `<div class="o_notification_manager position-static"><div class="o_notification"><div class="o_notification_content t ${s}">x</div></div></div>`,
+            alert: (s) => `<div class="alert alert-info t ${s}">x</div>`,
+            "link in an alert": (s) => `<div class="alert alert-info"><a class="t ${s}">x</a></div>`,
+            "icon button in the navbar": (s) => `<nav class="o_main_navbar"><div class="o_menu_systray"><button class="t ${s}">x</button></div></nav>`,
+        };
+        const cases = [];
+        for (const [place, html] of Object.entries(places)) {
+            // These two have the accent already.
+            const accent = ["stat icon", "link in an alert"].includes(place) ? [] : ["primary"];
+            for (const state of ["danger", "warning", "success", "info", ...accent]) cases.push([`${place}, ${state}`, html(""), html(`text-${state}`), "color"]);
+        }
+        const inputs = { input: '<input type="text" class="o_input t" value="x">', textarea: '<textarea class="o_input t">x</textarea>', select: '<select class="o_input t"><option>x</option></select>' };
+        for (const [kind, input] of Object.entries(inputs)) {
+            for (const state of ["o_required_modifier", "o_field_invalid"]) cases.push([`${kind} ${state}`, field("", input), field(state, input), "borderBottomColor"]);
+        }
+        for (const state of ["o_required_modifier", "o_invalid_cell"]) cases.push([`list cell being edited, ${state}`, row("o_selected_row", "t"), row("o_selected_row", `t ${state}`), "borderBottomColor"]);
+        for (const state of ["is-invalid", "is-valid"]) cases.push([`form-control ${state}`, '<input type="text" class="form-control t">', `<input type="text" class="form-control t ${state}">`, "borderBottomColor"]);
+        cases.push(["time", '<input type="text" class="o_input o_time_picker_input t">', '<input type="text" class="o_input o_time_picker_input o_invalid t">', "borderBottomColor"]);
+        lost.push(
+            ...(await page.evaluate((cases) => {
+                const box = document.createElement("div");
+                box.style.cssText = "position: fixed; inset: 0 auto auto 0; width: 600px; z-index: 9999";
+                const still = document.createElement("style");
+                still.textContent = "* { transition: none !important }";
+                document.head.append(still);
+                document.body.append(box);
+                const look = (html, name) => {
+                    box.innerHTML = html;
+                    return getComputedStyle(box.querySelector(".t"))[name];
+                };
+                const lost = cases.filter(([, plain, state, name]) => look(plain, name) === look(state, name)).map(([what]) => what);
+                box.remove();
+                still.remove();
+                return lost;
+            }, cases))
+        );
+        // A row that is ticked, and a wrong cell, under the mouse
+        await open(page, "contacts?view_type=list", ".o_list_view .o_data_row");
+        await page.click(".o_data_row:nth-child(2) .o_list_record_selector input");
+        const back = (n) => page.$eval(`.o_data_row:nth-child(${n}) .o_data_cell`, (el) => getComputedStyle(el).backgroundColor);
+        await page.hover(".o_data_row:nth-child(3) .o_data_cell");
+        await rest(page, 300);
+        const hovered = await back(3);
+        await page.hover(".o_data_row:nth-child(2) .o_data_cell");
+        await rest(page, 300);
+        if ((await back(2)) === hovered) lost.push("ticked row under the mouse");
+        if (process.env.TIMES) console.log(lost.join("\n"));
+        check(!lost.length, `${lost.length} states look like no state: ${lost.join(", ")}`);
+    }),
     async "S01 smart search off: the palette finds menus only"(page) {
         await settings(page, { group_pan_smart_search: false });
         await home(page);

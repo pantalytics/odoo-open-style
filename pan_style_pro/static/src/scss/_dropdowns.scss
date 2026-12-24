@@ -39,7 +39,7 @@
 .dropdown-item.active,
 .dropdown-item:active {
   background-color: rgba(var(--pan-accent-rgb), 0.1) !important;
-  color: var(--pan-accent) !important;
+  color: var(--pan-accent-text) !important;
   font-weight: 500 !important;
 }
 

@@ -60,6 +60,25 @@ export function accentForeground(rgb) {
 }
 
 /**
+ * The colour itself where it reads (4.5:1) on all these backgrounds, else the
+ * nearest shade of it that does: darker on a light page, lighter on a dark one.
+ */
+export function readableShade(rgb, backgrounds) {
+    const back = backgrounds.map(luminance);
+    const lightest = backgrounds[back.indexOf(Math.max(...back))];
+    const darkest = backgrounds[back.indexOf(Math.min(...back))];
+    const middle = lightest.map((channel, i) => (channel + darkest[i]) / 2);
+    const end = accentForeground(middle) === "#ffffff" ? [255, 255, 255] : [0, 29, 33];
+    for (let step = 0; step < 50; step++) {
+        const shade = blend([...end, step / 50], rgb).map(Math.round);
+        if (backgrounds.every((background) => contrast(shade, background) >= 4.5)) {
+            return shade;
+        }
+    }
+    return end;
+}
+
+/**
  * Is this page drawn with the dark stylesheet? Asked of the stylesheet
  * itself: a color_scheme cookie left behind by Odoo Enterprise says "dark"
  * on a Community that has no dark mode, and white text on white is no page.
@@ -88,7 +107,7 @@ function applyColors(style) {
     // What the page draws with now: the setting, or the default. Without
     // our stylesheet there is neither: black on white.
     const color = (cssVar) =>
-        parseColor(getComputedStyle(root).getPropertyValue(cssVar)) || (cssVar.endsWith("bg") ? [255, 255, 255, 1] : [0, 0, 0, 1]);
+        parseColor(getComputedStyle(root).getPropertyValue(cssVar)) || (/bg(-|$)/.test(cssVar) ? [255, 255, 255, 1] : [0, 0, 0, 1]);
 
     // Tints (hover, active, focus rings) and the text on an accent fill
     // follow a custom accent too. The hover colour is a setting of its
@@ -99,20 +118,33 @@ function applyColors(style) {
     root.style.setProperty("--pan-accent-foreground", accentForeground(accent));
     root.style.setProperty("--pan-accent-hover-foreground", accentForeground(hover));
 
+    const page = blend(color("--pan-bg"), [255, 255, 255]);
+    // The accent as text: on the page, on the grey around it and, in dark
+    // mode, on the grey Odoo keeps for its views (Bootstrap's secondary
+    // background), each also under the strongest tint of the accent that such
+    // text stands on.
+    const surfaces = [page, blend(color("--pan-bg-secondary"), page)];
+    if (isDarkMode()) {
+        surfaces.push(blend(color("--secondary-bg"), page));
+    }
+    const tinted = (tint, alpha, backs) => backs.flatMap((back) => [back, blend([...tint, alpha], back)]);
+    root.style.setProperty("--pan-accent-text", `rgb(${readableShade(accent, tinted(accent, 0.12, surfaces)).join(", ")})`);
+    root.style.setProperty("--pan-accent-text-hover", `rgb(${readableShade(hover, tinted(accent, 0.18, surfaces)).join(", ")})`);
+
     // The menu is on the navbar's colour, not the page's: a dark navbar
     // on a light page needs light text.
-    const page = blend(color("--pan-bg"), [255, 255, 255]);
     const navbar = blend(color("--pan-navbar-bg"), page);
     const readable = accentForeground(navbar);
     for (const [cssVar, source] of [
         ["--pan-navbar-text", "--pan-text"],
         ["--pan-navbar-text-secondary", "--pan-text-secondary"],
-        ["--pan-navbar-active", "--pan-accent"],
     ]) {
         if (contrast(blend(color(source), navbar), navbar) < 4.5) {
             root.style.setProperty(cssVar, readable);
         }
     }
+    // The open entry stands on a tint of the accent.
+    root.style.setProperty("--pan-navbar-active", `rgb(${readableShade(accent, tinted(accent, 0.12, [navbar])).join(", ")})`);
 }
 
 const panStyleService = {

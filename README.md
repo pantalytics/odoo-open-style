@@ -94,7 +94,7 @@ On Enterprise, `pan_style_pro_enterprise` auto-installs for home menu and dark m
 |---|---|---|---|
 | `pan_style_pro` | `web` | No | All base styling, navbar search, app icons |
 | `pan_style_pro_enterprise` | `pan_style_pro`, `web_enterprise` | Yes | Home menu, dark mode order |
-| `pan_style_pro_search` | `pan_style_pro`, `mail` | Yes | Smart search in every search bar and dropdown: separate words in any order, typo tolerance, best match first, also in descriptions and the chatter. Off by default; switch on in Settings > Open Style > Search. See [docs/SMART_SEARCH.md](docs/SMART_SEARCH.md). |
+| `pan_style_pro_search` | `pan_style_pro`, `mail` | Yes | Smart search in every search bar and dropdown: separate words in any order, typo tolerance, best match first, also in descriptions and the chatter. On from a new install; Settings > Open Style > Search switches it off. See [docs/SMART_SEARCH.md](docs/SMART_SEARCH.md). |
 
 ---
 
@@ -107,6 +107,7 @@ All values are CSS custom properties on `:root`. Override them in your own parti
 | `--pan-accent` | `#5b58d8` | `#9b99ff` |
 | `--pan-accent-hover` | `#4a47c4` | `#7370ff` |
 | `--pan-accent-foreground` | `#ffffff` | `#001d21` |
+| `--pan-accent-text` | the accent, or a readable shade of it | same |
 | `--pan-bg` | `#ffffff` | `#001d21` |
 | `--pan-bg-secondary` | `#f4f5f7` | `#002328` |
 | `--pan-text` | `#001d21` | `#ffffff` |

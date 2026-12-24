@@ -100,7 +100,7 @@
     // Keyboard focus
     &.o_focused {
       background: rgba(var(--pan-accent-rgb), 0.08) !important;
-      outline: 2px solid var(--pan-accent) !important;
+      outline: 2px solid var(--pan-accent-text) !important;
       outline-offset: -2px;
       border-radius: var(--pan-radius-lg) !important;
     }
