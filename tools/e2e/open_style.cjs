@@ -124,20 +124,27 @@ const noOverflow = async (page, where) => {
 const SKIP = (reason) => Object.assign(new Error(reason), { skip: true });
 const installed = async (page, module) => (await rpc(page, "ir.module.module", "search_count", [[["name", "=", module], ["state", "=", "installed"]]])) > 0;
 // A scenario that runs on the light page and, where there is a dark mode
-// module, on the dark one.
+// module, on the dark one. Each in a browser of its own: one that was here
+// before draws a changed view from its cache once more.
 const lightAndDark = (run) => async (page) => {
-    await run(page, "light");
+    const once = async (mode) => {
+        const own = await login();
+        try {
+            check(!!(await own.$('link[href*="assets_web_dark"]')) === (mode === "dark"), `page is not ${mode}`);
+            await run(own, mode);
+            check(!own.errors.length, `JavaScript error: ${own.errors[0]}`);
+        } catch (error) {
+            throw new Error(`${mode}: ${error.message}`);
+        } finally {
+            await own.context().close();
+        }
+    };
+    await once("light");
     if (!(await installed(page, "web_dark_mode"))) return;
     await rpc(page, "res.users", "write", [[2], { dark_mode: true, dark_mode_device_dependent: false }]);
-    const dark = await login();
     try {
-        check(await dark.$('link[href*="assets_web_dark"]'), "page is not dark");
-        await run(dark, "dark");
-        check(!dark.errors.length, `JavaScript error in the dark: ${dark.errors[0]}`);
-    } catch (error) {
-        throw new Error(`dark: ${error.message}`);
+        await once("dark");
     } finally {
-        await dark.context().close();
         await rpc(page, "res.users", "write", [[2], { dark_mode: false }]);
     }
 };
