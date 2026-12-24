@@ -31,6 +31,7 @@ pan_style_pro/
 │   ├── __init__.py
 │   ├── base.py
 │   ├── ir_http.py
+│   ├── ir_ui_menu.py
 │   ├── pan_view.py
 │   ├── res_config_settings.py
 │   └── res_users_settings.py
@@ -45,6 +46,8 @@ pan_style_pro/
 │       ├── fonts/
 │       │   ├── OFL-Murecho.txt
 │       │   └── murecho-latin.woff2
+│       ├── img/
+│       │   └── apps/              # our icons for Odoo's apps, index.json says which
 │       ├── js/
 │       │   ├── chatter_resizer.js
 │       │   ├── home_menu_community.js
@@ -57,6 +60,7 @@ pan_style_pro/
 │       │       ├── home_menu_community_patch.js
 │       │       ├── kanban_mobile_sortable_patch.js
 │       │       ├── list_columns_patch.js
+│       │       ├── menu_command_patch.js
 │       │       ├── search_view_patch.js
 │       │       └── statusbar_patch.js
 │       ├── scss/
@@ -91,6 +95,7 @@ pan_style_pro/
 │           └── list_columns.xml
 ├── tests/
 │   ├── __init__.py
+│   ├── test_app_icons.py
 │   ├── test_detail.py
 │   ├── test_pan_view.py
 │   └── test_settings.py
@@ -196,6 +201,12 @@ patch(NavBar.prototype, {
     },
 });
 ```
+
+---
+
+## App icons
+
+`static/src/img/apps/` has our pictures for Odoo's own apps, `index.json` which `web_icon` gets which file. A picture is 192x192 with only the symbol, about 92% of a transparent canvas: the home menu draws the white tile (`.pan-home-app-icon`) for every app, as Enterprise does. `ir_ui_menu.py` puts their address in `load_web_menus`, on Community and only while the menu still has the picture Odoo ships. Other modules bring their own icon the usual way, `static/description/icon.png`.
 
 ---
 

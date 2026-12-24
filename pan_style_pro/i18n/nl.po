@@ -697,3 +697,8 @@ msgstr "verborgen app(s)"
 #: code:addons/pan_style_pro/models/pan_view.py:0
 msgid "sort must be a list of {name, asc}."
 msgstr "sort moet een lijst van {name, asc} zijn."
+
+#. module: pan_style_pro
+#: model:ir.model,name:pan_style_pro.model_ir_ui_menu
+msgid "Menu"
+msgstr "Menu"
