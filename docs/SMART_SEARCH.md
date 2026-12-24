@@ -11,12 +11,13 @@ is one extra option on top of it.
 "gemini furnitre"    -> the sales orders of Gemini Furniture          (typo in the linked customer)
 ```
 
-## Switching it on
+## Switching it off and on
 
-Settings > Open Style > Search > **Use smart search**. Off by default.
+Settings > Open Style > Search > **Use smart search**. On from a new install.
 
-- The module installs automatically with `pan_style_pro`. Installing Open Style
-  never changes how search behaves until someone ticks the box.
+- The module installs automatically with `pan_style_pro` and switches itself on
+  (`_post_init_hook`). An upgrade does not run that: a database that has it off
+  keeps it off.
 - The box applies to all internal users at once. It is a standard Odoo group
   toggle (`group_pan_smart_search` implies `group_smart_search` on
   `base.group_user`); nothing is installed or uninstalled.
