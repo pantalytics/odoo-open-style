@@ -45,7 +45,7 @@
     &.selected {
       background-color: rgba(var(--pan-accent-rgb), 0.08) !important;
       box-shadow: none !important;
-      color: var(--pan-accent) !important;
+      color: var(--pan-accent-text) !important;
       font-weight: 500 !important;
 
       .icon {

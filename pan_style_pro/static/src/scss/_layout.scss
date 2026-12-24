@@ -118,6 +118,10 @@
 .o_list_table {
   // Subtielere borders
   --ListRenderer-border-color: var(--pan-border);
+  // Not as "color" on the cells: that beats the colour of a decoration.
+  &.table {
+    --table-color: var(--pan-text);
+  }
 
   thead th {
     border-bottom: 1px solid var(--pan-border-strong) !important;
@@ -132,10 +136,10 @@
     border-bottom: 1px solid var(--pan-border) !important;
     padding-top: var(--pan-space-2) !important;
     padding-bottom: var(--pan-space-2) !important;
-    color: var(--pan-text) !important;
   }
 
-  tbody tr:hover td {
+  // Not a ticked row, nor a wrong cell: those have a colour that says so
+  tbody tr:not(.o_data_row_selected):hover td:not(.o_invalid_cell) {
     background-color: rgba(var(--pan-accent-rgb), 0.04) !important;
   }
 

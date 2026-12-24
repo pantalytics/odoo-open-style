@@ -29,7 +29,7 @@
 
   &.active {
     background-color: rgba(var(--pan-accent-rgb), 0.12) !important;
-    color: var(--pan-accent) !important;
+    color: var(--pan-accent-text) !important;
     border-color: rgba(var(--pan-accent-rgb), 0.3) !important;
   }
 }

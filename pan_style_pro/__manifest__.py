@@ -1,6 +1,6 @@
 {
     "name": "Open Style",
-    "version": "19.0.1.15.1",
+    "version": "19.0.1.16.0",
     "images": ["static/description/banner.png"],
     "summary": "Modern Pantalytics brand theme for Odoo backend",
     "description": """
@@ -50,6 +50,7 @@
             "pan_style_pro/static/src/scss/_hidden_apps.scss",
             "pan_style_pro/static/src/scss/_list_columns.scss",
             "pan_style_pro/static/src/scss/_detail.scss",
+            "pan_style_pro/static/src/scss/_states.scss",
             "pan_style_pro/static/src/js/pan_style_service.js",
             "pan_style_pro/static/src/js/chatter_resizer.js",
             "pan_style_pro/static/src/js/patches/home_menu_community_patch.js",

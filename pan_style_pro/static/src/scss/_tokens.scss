@@ -8,6 +8,10 @@
   --pan-accent-hover:     #4a47c4;
   // The accent as "r, g, b" for tints: rgba(var(--pan-accent-rgb), 0.1).
   --pan-accent-rgb:       91, 88, 216;
+  // The accent as words and icons on the page: a shade that reads (4.5:1) also
+  // where the accent itself does not; pan_style_service.js picks it.
+  --pan-accent-text:       var(--pan-accent);
+  --pan-accent-text-hover: var(--pan-accent-hover);
 
   // Colors — light theme (default)
   --pan-bg:               #ffffff;

@@ -22,6 +22,8 @@ Do the lines below in light, then in dark (user menu), then once more in dark wi
 - [ ] Form with chatter: send a message, log a note
 - [ ] Tags, status badges, a late and a today activity
 - [ ] An alert with a button in it, a dialog, a notification
+- [ ] Save a form with a required field empty on another tab: that tab is red
+- [ ] With a pale accent (`#ffe88a`): links, open tabs, filter chips and the article tree of Knowledge read
 
 ## Home menu
 

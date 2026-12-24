@@ -34,7 +34,7 @@
   }
 
   .pan-column-grip:hover {
-    color: var(--pan-accent);
+    color: var(--pan-accent-text);
   }
 }
 
@@ -107,7 +107,7 @@ body.pan-column-dragging * {
   cursor: grab;
 
   &:hover {
-    color: var(--pan-accent);
+    color: var(--pan-accent-text);
   }
 }
 

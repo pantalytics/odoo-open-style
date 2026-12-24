@@ -63,6 +63,7 @@ It makes its own data and removes it, prints PASS, FAIL or SKIP per scenario, an
 | T18 | Portal user, employee | Calls the settings directly | Refused | unit |
 | T19 | Everybody | Any text stored as a color by an older version (`inherit`, `var(--x)`, `abc`, 10,000 characters) | Backend, Settings and login open, that setting in its default color | browser |
 | T20 | Everybody | An error while the colors are applied | Odoo starts in the default colors, the error is in the console | browser |
+| T21 | Administrator | A pale, a middle and a dark accent, 12 screens, light and dark | Every text and icon in the accent color at least 4.5:1; buttons keep the accent itself | browser; dark skipped without `web_dark_mode` |
 
 ## Screens, sizes and accessibility
 
@@ -82,6 +83,8 @@ It makes its own data and removes it, prints PASS, FAIL or SKIP per scenario, an
 | V12 | Phone user | Dialog from a form at 390 px | Fits | browser |
 | V13 | Accountant | Bill with a PDF beside it at six sizes | Handle and preview as designed | ✗ `resizer.js` not run now, needs its own data |
 | V14 | Administrator | Open Style's size against plain Odoo | 1% more script, 5% more style | once |
+| V15 | Employee | Saves with a required field missing on another tab | The tab is red, open, closed and under the mouse; the label and the line under the field too; save and discard show | browser |
+| V16 | Everyone | What Odoo says with a color alone: decorations in lists, warnings in menus, buttons and counters, required, invalid, a ticked row | Never looks like the same without that state | browser |
 
 ## Views people keep
 
@@ -131,6 +134,7 @@ It makes its own data and removes it, prints PASS, FAIL or SKIP per scenario, an
 | S24 | Employee | Types the number of an order or a ticket, or a name | Found: contacts, products, orders, invoices, tickets, tasks, leads and purchases come first of the 8 types | browser, unit |
 | S25 | Administrator | Switches smart search on while others have pages open | Works for everybody once the job that follows the save has run (seconds) | browser, unit |
 | S26 | Portal user | Calls the search directly | Nothing | unit |
+| S27 | Administrator | Installs Open Style in a new database | Smart search is on; an upgrade changes nothing for who has it off | unit, upgrade once |
 | S08 | Employee | Words in any order, codes, accents, short words | Found | unit |
 | S09 | Employee | Two letters swapped, also without `pg_trgm` | Found | unit |
 | S10 | Employee | A record of a company they are not in | Not found, not named, not guessable | unit |
@@ -157,3 +161,4 @@ It makes its own data and removes it, prints PASS, FAIL or SKIP per scenario, an
 | I04 | Administrator | Uninstalls both | No column, table, index, job, group, parameter or field definition left | once, unit for indexes, parameters and fields |
 | I05 | Administrator | Installs again after I04 | Works | once |
 | I06 | Administrator | Enterprise and Knowledge parts | Install by themselves | ✗ no Enterprise here, see ENTERPRISE-CHECK.md |
+| I07 | Dutch user | Any text of our own | Has a Dutch translation, also the modules that need Enterprise | unit |
