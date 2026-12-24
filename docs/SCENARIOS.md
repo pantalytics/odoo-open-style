@@ -3,7 +3,7 @@
 What people do with Open Style, and what has to happen. One line each.
 
 Coverage: `unit` is an Odoo test (`tools/ci.sh`), `browser` is a scenario with the same id in
-`tools/e2e/open_style.cjs`, `once` was run by hand on Odoo 19 Community with demo data on 23-12-2026 and has no
+`tools/e2e/open_style.cjs`, `once` was run by hand on Odoo 19 Community with demo data on 23 or 24-12-2026 and has no
 script, `✗` was not run (with the reason).
 
 ```bash
@@ -45,6 +45,14 @@ It makes its own data and removes it, prints PASS, FAIL or SKIP per scenario, an
 | H26 | Administrator | Uninstalls Open Style | Odoo's icons are back | once |
 | H27 | Enterprise user | Opens the home menu | Odoo's icons, unchanged | unit |
 | H21 | Employee | Saved apps or order that is `null`, an object or broken | All apps, in Odoo's order | browser |
+| H29 | Phone user | Hides an app and shows it again by touch | The button to show it is visible | browser; the long press itself is sent by the script, ✗ not on a real Android or iPhone |
+| H30 | Phone user | Opens an app, browser back and forward | Home menu, then the app | browser |
+| H31 | Employee | Slow server: picks another app before the first is there | The second one opens and stays | browser |
+| H32 | Employee | An app that links elsewhere, one with only a submenu, a long name in two scripts | All open, nothing wider than the window | once |
+| H33 | Chinese user | Types on the home menu with an input method | Search opens with the whole character | browser |
+| H34 | Employee | Hides an app in each of two tabs | ✗ the last tab wins, the first app shows again | once, left as it is |
+| H35 | Phone user | Phone on its side | The last app can be reached | browser |
+| H36 | Employee | Lets go of a dragged app | It moved and did not open | browser |
 
 ## Colors and dark mode
 
@@ -71,6 +79,7 @@ It makes its own data and removes it, prints PASS, FAIL or SKIP per scenario, an
 | T19 | Everybody | Any text stored as a color by an older version (`inherit`, `var(--x)`, `abc`, 10,000 characters) | Backend, Settings and login open, that setting in its default color | browser |
 | T20 | Everybody | An error while the colors are applied | Odoo starts in the default colors, the error is in the console | browser |
 | T21 | Administrator | A pale, a middle and a dark accent, 12 screens, light and dark | Every text and icon in the accent color at least 4.5:1; buttons keep the accent itself | browser; dark skipped without `web_dark_mode` |
+| T22 | Administrator | White, black, yellow and almost the background as accent, light and dark | Buttons, switches and ticks readable | once |
 
 ## Screens, sizes and accessibility
 
@@ -92,6 +101,10 @@ It makes its own data and removes it, prints PASS, FAIL or SKIP per scenario, an
 | V14 | Administrator | Open Style's size against plain Odoo | 1% more script, 5% more style | once |
 | V15 | Employee | Saves with a required field missing on another tab | The tab is red, open, closed and under the mouse; the label and the line under the field too; save and discard show | browser; dark skipped without `web_dark_mode` |
 | V16 | Everyone | What Odoo says with a color alone: decorations in lists, warnings in menus, buttons and counters, required, invalid, a ticked row | Never looks like the same without that state | browser; dark skipped without `web_dark_mode` |
+| V17 | Arabic user | Home menu, side menu, palette, kanban, form and calendar on a phone | Mirrored, nothing wider than the window | once |
+| V18 | Everyone | 16 screens of the other apps at 1440 and 390 px, light and dark | No script error, readable, nothing wider than the window | once |
+| V19 | Phone user | Picks a customer in an order | The dialog fits | once |
+| V20 | Phone user | Swipes over the cards of a kanban | It scrolls, no card moves | once |
 
 ## Views people keep
 
@@ -111,6 +124,7 @@ It makes its own data and removes it, prints PASS, FAIL or SKIP per scenario, an
 | U12 | Employee | Fewer or more details on kanban cards | Switches per view | unit; the button itself ✗ as U11 |
 | U14 | Employee | Filters and leaves before a slow list is there | The filter is kept | browser |
 | U15 | Employee | Two changes right after each other on a slow line | Both kept, the last one wins | browser |
+| U16 | Employee | A saved custom filter on a field that went with its module, or that they may not read any more | The list opens without it; the filter returns when the field does | browser, unit |
 | U13 | Employee | A typed search saved on Contacts, then a stat button to Contacts | Their search applies there too | ✗ known, open question |
 
 ## Login, portal, website, point of sale, print
@@ -122,6 +136,8 @@ It makes its own data and removes it, prints PASS, FAIL or SKIP per scenario, an
 | P01 | Portal user | Logs in on a phone | The portal, no home menu | browser |
 | W01 | Visitor | Login page of a website | The website's own colors | browser, skipped without `website` |
 | W02 | Editor | Opens the website editor | New, Edit and Save are readable | browser, skipped without `website` |
+| W03 | Visitor, portal user | Website, shop, contact form, password reset, page not found, portal | No style, font or script of ours | once |
+| W04 | Employee | To the website, a reload there, and back through the corner button | Still our home menu | browser, skipped without `website` |
 | K01 | Shop assistant | Opens Point of Sale's overview | Draws and fits | browser, skipped without `point_of_sale` |
 | K02 | Shop assistant | Sells in a session | Untouched by Open Style | ✗ not run; no file of ours is in its bundle |
 | R01 | Customer | Quotation and invoice in print | Same styles and same picture as without Open Style | once |
@@ -157,6 +173,14 @@ It makes its own data and removes it, prints PASS, FAIL or SKIP per scenario, an
 | S20 | Everyone | Best match first; used records before unused ones | In that order | unit |
 | S21 | Employee | "Search More..." in a dropdown | The same matches in the dialog | browser |
 | S22 | Everyone | 500,000 contacts | See docs/SMART_SEARCH.md | ✗ measured before, not now |
+| S28 | Employee | The search takes 6 seconds | Menus within a second, Enter opens the menu | browser |
+| S29 | Employee | A late answer to an older word | Does not replace the newer one | browser |
+| S30 | Employee | The server gives an error while searching | Menus still show | browser |
+| S31 | Everyone | Names in Chinese, Polish, Arabic and with emoji, on a phone | Found and opened | browser |
+| S32 | Employee | Smart search in a list, then removes it | Finds it, the list comes back | once |
+| S33 | Employee without sales rights | Types an order number | No orders | once |
+| S34 | Employee | A slow search | Records follow below the menus, the chosen row stays; without a menu Enter waits for the record | browser |
+| S35 | Employee | Letters that look like more than 100 menus | The records still show | browser |
 
 ## Install, upgrade, uninstall
 
@@ -169,3 +193,4 @@ It makes its own data and removes it, prints PASS, FAIL or SKIP per scenario, an
 | I05 | Administrator | Installs again after I04 | Works | once |
 | I06 | Administrator | Enterprise and Knowledge parts | Install by themselves | ✗ no Enterprise here, see ENTERPRISE-CHECK.md |
 | I07 | Dutch user | Any text of our own | Has a Dutch translation, also the modules that need Enterprise | unit |
+| I08 | Administrator | Uninstalls with own colors and a saved view, next to 15 apps | Standard Odoo works, nothing left, installing again works | once |
