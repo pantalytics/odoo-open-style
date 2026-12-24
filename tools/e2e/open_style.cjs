@@ -238,6 +238,46 @@ const scenarios = {
         await rest(page);
         check(await page.$(".o_home_menu"), "Esc in the search closed the home menu too");
     },
+    async "H22 our icons on the home menu and in the search"(page) {
+        await resetHome(page);
+        await home(page);
+        const icons = (selector) => page.$$eval(selector, (imgs) => imgs.map((img) => [img.getAttribute("src").slice(0, 60), img.naturalWidth]));
+        const shown = await icons("img.pan-home-app-icon");
+        check(shown.some(([src]) => src.startsWith("/pan_style_pro/static/src/img/apps/")), "none of ours");
+        check(shown.every(([, width]) => width > 0), `broken: ${shown.filter(([, width]) => !width)}`);
+        await page.click(".pan-home-search-box");
+        await page.waitForSelector(".o_command img");
+        await rest(page);
+        const listed = await icons(".o_command img");
+        check(listed.every(([, width]) => width > 0), `broken in the search: ${listed.filter(([, width]) => !width)}`);
+        await page.keyboard.type("contac");
+        await page.waitForSelector(".o_command:has-text('Contacts') img");
+        await rest(page);
+        const [[src, width]] = await icons(".o_command:has-text('Contacts') img");
+        check(src.startsWith("/pan_style_pro/") && width > 0, `in the search: ${src} ${width}`);
+    },
+    async "H23 an icon somebody chose stays, on the same tile"(page) {
+        const [id] = await rpc(page, "ir.ui.menu", "search", [[["web_icon", "=like", "contacts,%"]]]);
+        const [{ web_icon }] = await rpc(page, "ir.ui.menu", "read", [[id], ["web_icon"]]);
+        const tile = () =>
+            page.$eval(".pan-home-app[title='Contacts'] img", (img) => {
+                const { width, height, padding, backgroundColor, border } = getComputedStyle(img);
+                return { ours: img.src.includes("/pan_style_pro/"), look: [width, height, padding, backgroundColor, border].join() };
+            });
+        await home(page);
+        const before = await tile();
+        check(before.ours, "not ours to begin with");
+        try {
+            const dot = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
+            await rpc(page, "ir.ui.menu", "write", [[id], { web_icon_data: dot }]);
+            await home(page);
+            await page.waitForFunction(() => document.querySelector(".pan-home-app[title='Contacts'] img").src.startsWith("data:"));
+            check((await tile()).look === before.look, "another tile");
+        } finally {
+            await rpc(page, "ir.ui.menu", "write", [[id], { web_icon }]);
+            await page.evaluate(() => localStorage.removeItem("webclient_menus_version"));
+        }
+    },
     async "H10 hide an app, refresh, show it again"(page) {
         await resetHome(page);
         await home(page);
