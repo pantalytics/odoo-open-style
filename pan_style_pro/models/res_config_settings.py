@@ -1,4 +1,7 @@
+import re
+
 from odoo import fields, models
+from odoo.exceptions import AccessError, ValidationError
 
 PAN_DEFAULTS = {
     # Light mode — brand guide: pantalytics-brand/src/pages/kleuren.astro
@@ -25,11 +28,82 @@ PAN_DEFAULTS = {
     "pan_style_pro.dark_navbar_border_color": "rgba(255, 255, 255, 0.1)",
 }
 
+# What a colour setting takes: #rgb, #rrggbb, with or without alpha, or
+# rgb()/rgba()/hsl()/hsla() with three or four numbers, white, black or
+# transparent. A stylesheet variable accepts any text, so a typo would blank
+# every rule that reads it.
+_NUMBER = r"(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+)%?"
+_COLOR = re.compile(
+    r"#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})|white|black|transparent"
+    rf"|(?:rgb|hsl)a?\(\s*{_NUMBER}(?:(?:\s*,\s*{_NUMBER}){{2,3}}|(?:\s+{_NUMBER}){{2}}(?:\s*/\s*{_NUMBER})?)\s*\)",
+    re.IGNORECASE,
+)
+# The accents are fills with text on them, so they have to be solid.
+_SOLID = {f"pan_style_pro.{name}" for name in ("accent_color", "accent_hover_color", "dark_accent_color", "dark_accent_hover_color")}
+
+
+def _is_see_through(value):
+    """Has this colour (one that _COLOR takes) an alpha below 1?"""
+    value = value.lower()
+    if value.startswith("#"):
+        return {5: value[-1:], 9: value[-2:]}.get(len(value), "f").strip("f") != ""
+    if "(" not in value:
+        return value == "transparent"
+    channels = re.findall(r"[\d.]+%?", value)
+    if len(channels) < 4:
+        return False
+    alpha = channels[3]
+    try:
+        return float(alpha.rstrip("%")) < (100 if alpha.endswith("%") else 1)
+    except ValueError:
+        return True
+
 
 class ResConfigSettings(models.TransientModel):
     _inherit = "res.config.settings"
 
+    x_pan_has_dark_mode = fields.Boolean(
+        string="Dark mode available",
+        compute="_compute_x_pan_has_dark_mode",
+        help="Community has no dark mode of its own: only with Enterprise or a dark mode module do the dark colors show.",
+    )
+
+    def _compute_x_pan_has_dark_mode(self):
+        # web itself always answers "light"; a module that brings a dark mode
+        # overrides that.
+        overrides = [cls for cls in type(self.env["ir.http"]).mro() if "color_scheme" in vars(cls)]
+        self.x_pan_has_dark_mode = len(overrides) > 1
+
+    def set_values(self):
+        get_param = self.env["ir.config_parameter"].sudo().get_param
+        for key in PAN_DEFAULTS:
+            name = f"x_{key.replace('pan_style_pro.', 'pan_')}"
+            value = (self[name] or "").strip()
+            # Only what is typed now: an old value must not stand in the way of
+            # saving another app's settings.
+            if not value or value == get_param(key):
+                continue
+            if not _COLOR.fullmatch(value):
+                raise ValidationError(
+                    self.env._(
+                        "%(setting)s: \"%(value)s\" is not a color. Use #5b58d8 or rgba(0, 0, 0, 0.1).",
+                        setting=self._fields[name]._description_string(self.env),
+                        value=value,
+                    )
+                )
+            if key in _SOLID and _is_see_through(value):
+                raise ValidationError(
+                    self.env._(
+                        "%(setting)s: \"%(value)s\" is see-through. Use a solid color, such as #5b58d8.",
+                        setting=self._fields[name]._description_string(self.env),
+                        value=value,
+                    )
+                )
+        super().set_values()
+
     def action_pan_reset_colors(self):
+        if not (self.env.su or self.env.user.has_group("base.group_system")):
+            raise AccessError(self.env._("Only an administrator can change these settings."))
         set_param = self.env["ir.config_parameter"].sudo().set_param
         for key, default in PAN_DEFAULTS.items():
             set_param(key, default)

@@ -19,7 +19,7 @@
   &.active {
     background-color: var(--pan-accent-hover) !important;
     border-color: var(--pan-accent-hover) !important;
-    color: var(--pan-accent-foreground) !important;
+    color: var(--pan-accent-hover-foreground) !important;
     box-shadow: 0 0 0 3px rgba(var(--pan-accent-rgb), 0.25) !important;
   }
 }
@@ -37,16 +37,16 @@
 // Links
 a,
 .o_form_uri {
-  color: var(--pan-accent);
+  color: var(--pan-accent-text);
 
   &:hover {
-    color: var(--pan-accent-hover);
+    color: var(--pan-accent-text-hover);
   }
 }
 
 // Focus ring — use accent color
 :focus-visible {
-  outline-color: var(--pan-accent) !important;
+  outline-color: var(--pan-accent-text) !important;
 }
 
 // ─── Input fields ─────────────────────────────────────────────────────────────
@@ -114,7 +114,7 @@ select.form-select {
   outline: none !important;
 
   &:focus-visible {
-    outline: 2px solid var(--pan-accent) !important;
+    outline: 2px solid var(--pan-accent-text) !important;
     outline-offset: -2px;
   }
 
@@ -126,11 +126,11 @@ select.form-select {
 
   &.active,
   &:active {
-    color: var(--pan-accent) !important;
+    color: var(--pan-accent-text) !important;
     border-top: none !important;
     border-left: none !important;
     border-right: none !important;
-    border-bottom: 2px solid var(--pan-accent) !important;
+    border-bottom: 2px solid var(--pan-accent-text) !important;
     background: transparent !important;
     font-weight: 600 !important;
     box-shadow: none !important;
@@ -147,6 +147,12 @@ select.form-select {
 // Left app sidebar menu items
 .o_menu_sections .o_nav_entry.active,
 .o_menu_sections .o_nav_entry:focus {
-  color: var(--pan-accent) !important;
+  color: var(--pan-navbar-active) !important;
   background-color: rgba(var(--pan-accent-rgb), 0.08) !important;
+}
+
+// "Loading" in the corner: Odoo purple otherwise
+.o_loading_indicator {
+  background-color: var(--pan-accent);
+  color: var(--pan-accent-foreground);
 }

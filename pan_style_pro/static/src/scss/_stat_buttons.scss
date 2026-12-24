@@ -19,13 +19,7 @@
 
     // Icon — accent color
     .o_button_icon {
-      color: var(--pan-accent) !important;
-      opacity: 0.7;
-      transition: opacity 0.15s ease;
-    }
-
-    &:hover .o_button_icon {
-      opacity: 1;
+      color: var(--pan-accent-text) !important;
     }
   }
 

@@ -61,13 +61,13 @@
 
   // ── Links inside alerts ──────────────────────────────────────────────────
 
-  a,
+  a:not(.btn),
   .alert-link {
-    color: var(--pan-accent) !important;
+    color: var(--pan-accent-text) !important;
     font-weight: 600 !important;
 
     &:hover {
-      color: var(--pan-accent-hover) !important;
+      color: var(--pan-accent-text-hover) !important;
     }
   }
 }

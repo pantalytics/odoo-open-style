@@ -1,6 +1,6 @@
 {
     "name": "Open Style",
-    "version": "19.0.1.13.9",
+    "version": "19.0.1.18.1",
     "images": ["static/description/banner.png"],
     "summary": "Modern Pantalytics brand theme for Odoo backend",
     "description": """
@@ -21,6 +21,13 @@
         "web.assets_frontend": [
             "pan_style_pro/static/src/scss/_fonts.scss",
             "pan_style_pro/static/src/scss/_login.scss",
+        ],
+        # Read only where something draws Odoo dark: Enterprise, or a dark mode
+        # module on Community (OCA's web_dark_mode).
+        "web.assets_web_dark": [
+            "pan_style_pro/static/src/scss/_tokens.dark.scss",
+            "pan_style_pro/static/src/scss/_tags.dark.scss",
+            "pan_style_pro/static/src/scss/_components.dark.scss",
         ],
         "web.assets_backend": [
             "pan_style_pro/static/src/scss/_tokens.scss",
@@ -43,6 +50,7 @@
             "pan_style_pro/static/src/scss/_hidden_apps.scss",
             "pan_style_pro/static/src/scss/_list_columns.scss",
             "pan_style_pro/static/src/scss/_detail.scss",
+            "pan_style_pro/static/src/scss/_states.scss",
             "pan_style_pro/static/src/js/pan_style_service.js",
             "pan_style_pro/static/src/js/chatter_resizer.js",
             "pan_style_pro/static/src/js/patches/home_menu_community_patch.js",
@@ -50,6 +58,7 @@
             "pan_style_pro/static/src/js/pan_view_store.js",
             "pan_style_pro/static/src/js/pan_field_list.js",
             "pan_style_pro/static/src/js/patches/list_columns_patch.js",
+            "pan_style_pro/static/src/js/patches/menu_command_patch.js",
             "pan_style_pro/static/src/js/patches/search_view_patch.js",
             "pan_style_pro/static/src/js/patches/statusbar_patch.js",
             "pan_style_pro/static/src/js/pan_detail.js",
@@ -67,6 +76,7 @@
         ],
     },
     "post_init_hook": "_cleanup_stale_fields",
+    "uninstall_hook": "_uninstall_hook",
     "installable": True,
     "application": False,
     "auto_install": False,

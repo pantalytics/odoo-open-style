@@ -1,6 +1,6 @@
 {
     "name": "Open Style Search",
-    "version": "19.0.2.6.4",
+    "version": "19.0.2.9.0",
     "summary": "Google-style search in every Odoo model: words in any order, typos, best match first",
     "description": """
         Adds "Smart search" as the first option of every search bar, search
@@ -14,8 +14,8 @@
         untouched. Descriptions and the chatter (emails, notes) are searched
         through a full-text index, for whatever the user may read.
 
-        Installs automatically with Open Style and is off until switched on in
-        Settings > Open Style > Search. See docs/SMART_SEARCH.md.
+        Installs automatically with Open Style and is on from a new install.
+        Settings > Open Style > Search switches it off. See docs/SMART_SEARCH.md.
     """,
     "author": "Pantalytics",
     "website": "https://pantalytics.com",
@@ -37,6 +37,8 @@
             "pan_style_pro_search/static/src/scss/_kanban_snippet.scss",
         ],
     },
+    "post_init_hook": "_post_init_hook",
+    "uninstall_hook": "_uninstall_hook",
     "installable": True,
     "auto_install": True,
     "application": False,

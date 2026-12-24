@@ -7,7 +7,9 @@
 - **`pan_style_pro`** — Community-compatible base (depends only on `web`)
 - **`pan_style_pro_enterprise`** — Enterprise bridge (auto-installs when `web_enterprise` is present)
 - **`pan_style_pro_knowledge`** — Public Knowledge sidebar bridge (auto-installs with `website_knowledge`). Odoo draws the same hover caret on every row and its sidebar data carries no "has children", so `/pan_style_pro/knowledge/parents` answers it for the rows on screen, a patch on `KnowledgePublicSidebar` marks each row `pan-has-children` or `pan-leaf`, and the caret shows only on the first. Not installable in CI (Enterprise); checked against odoo.pantalytics.com with the bundle swapped in
-- **`pan_style_pro_search`** — Smart search in every search bar and dropdown, off by default (auto-installs with `pan_style_pro`). Works differently from the theme modules (Python on `base`, no styling); see [SMART_SEARCH.md](SMART_SEARCH.md)
+- **`pan_style_pro_search`** — Smart search in every search bar and dropdown, on from a new install (auto-installs with `pan_style_pro`). Works differently from the theme modules (Python on `base`, no styling); see [SMART_SEARCH.md](SMART_SEARCH.md)
+
+What no automatic test covers, because it needs Odoo Enterprise, is in [ENTERPRISE-CHECK.md](ENTERPRISE-CHECK.md).
 
 Three mechanisms are used:
 
@@ -29,6 +31,8 @@ pan_style_pro/
 │   ├── __init__.py
 │   ├── base.py
 │   ├── ir_http.py
+│   ├── app_icon.py
+│   ├── ir_ui_menu.py
 │   ├── pan_view.py
 │   ├── res_config_settings.py
 │   └── res_users_settings.py
@@ -43,6 +47,8 @@ pan_style_pro/
 │       ├── fonts/
 │       │   ├── OFL-Murecho.txt
 │       │   └── murecho-latin.woff2
+│       ├── img/
+│       │   └── apps/              # our icons for Odoo's apps, index.json says which
 │       ├── js/
 │       │   ├── chatter_resizer.js
 │       │   ├── home_menu_community.js
@@ -55,10 +61,12 @@ pan_style_pro/
 │       │       ├── home_menu_community_patch.js
 │       │       ├── kanban_mobile_sortable_patch.js
 │       │       ├── list_columns_patch.js
+│       │       ├── menu_command_patch.js
 │       │       ├── search_view_patch.js
 │       │       └── statusbar_patch.js
 │       ├── scss/
 │       │   ├── _chatter.scss
+│       │   ├── _components.dark.scss
 │       │   ├── _components.scss
 │       │   ├── _control_panel.scss
 │       │   ├── _dropdowns.scss
@@ -68,6 +76,7 @@ pan_style_pro/
 │       │   ├── _kanban.scss
 │       │   ├── _layout.scss
 │       │   ├── _detail.scss
+│       │   ├── _states.scss           # last: gives Odoo's state colors back
 │       │   ├── _list_columns.scss
 │       │   ├── _login.scss
 │       │   ├── _modals.scss
@@ -76,7 +85,9 @@ pan_style_pro/
 │       │   ├── _settings.scss
 │       │   ├── _stat_buttons.scss
 │       │   ├── _statusbar.scss
+│       │   ├── _tags.dark.scss
 │       │   ├── _tags.scss
+│       │   ├── _tokens.dark.scss
 │       │   ├── _tokens.scss
 │       │   └── _typography.scss
 │       └── xml/
@@ -85,8 +96,10 @@ pan_style_pro/
 │           └── list_columns.xml
 ├── tests/
 │   ├── __init__.py
+│   ├── test_app_icons.py
 │   ├── test_detail.py
-│   └── test_pan_view.py
+│   ├── test_pan_view.py
+│   └── test_settings.py
 └── views/
     └── res_config_settings_views.xml
 
@@ -101,12 +114,9 @@ pan_style_pro_enterprise/
         │   └── patches/
         │       └── home_menu_patch.js
         ├── scss/
-        │   ├── _components.dark.scss
         │   ├── _home_menu.scss
         │   ├── _knowledge.scss
-        │   ├── _studio.scss
-        │   ├── _tags.dark.scss
-        │   └── _tokens.dark.scss
+        │   └── _studio.scss
         └── xml/
             └── home_menu.xml
 ```
@@ -115,7 +125,7 @@ pan_style_pro_enterprise/
 
 ## Design Token System
 
-All visual values are CSS custom properties on `:root`. Dark mode overrides are in `_tokens.dark.scss` (loaded via `web.assets_web_dark`, Enterprise only).
+All visual values are CSS custom properties on `:root`. Dark mode overrides are in `_tokens.dark.scss` (in `pan_style_pro`, loaded via `web.assets_web_dark`: read by Enterprise, or by a dark mode module on Community).
 
 ```scss
 :root {
@@ -165,11 +175,11 @@ The module split uses Odoo's standard bridge module pattern:
 | Module | `depends` | `auto_install` | What it provides |
 |---|---|---|---|
 | `pan_style_pro` | `["web"]` | `False` | All base styling, navbar search bar, app icons in dropdown |
-| `pan_style_pro_enterprise` | `["pan_style_pro", "web_enterprise"]` | `True` | Home menu search bar, dark mode tokens |
+| `pan_style_pro_enterprise` | `["pan_style_pro", "web_enterprise"]` | `True` | Home menu search bar, order of the dark styles |
 
 Users install only `pan_style_pro`. On Enterprise, `pan_style_pro_enterprise` installs automatically.
 
-**Why two modules?** Enterprise-specific code (`@web_enterprise` JS imports, `web_enterprise.HomeMenu` XML inheritance, `web.assets_web_dark` bundle) crashes on Community where those don't exist.
+**Why two modules?** Enterprise-specific code (`@web_enterprise` JS imports, `web_enterprise.HomeMenu` XML inheritance) crashes on Community where those don't exist.
 
 ---
 
@@ -192,6 +202,12 @@ patch(NavBar.prototype, {
     },
 });
 ```
+
+---
+
+## App icons
+
+`static/src/img/apps/` has our pictures for Odoo's own apps, `index.json` which `web_icon` gets which file. A picture is 192x192 with only the symbol, about 92% of a transparent canvas: the home menu draws the white tile (`.pan-home-app-icon`) for every app, as Enterprise does. `ir_ui_menu.py` puts their address in `load_web_menus`, on Community and only while the menu still has the picture Odoo ships. An app without an icon gets `app.png`. `app_icon.py` redraws the flat icon of an app of others when the menus load. Other modules bring their own icon the usual way, `static/description/icon.png`.
 
 ---
 

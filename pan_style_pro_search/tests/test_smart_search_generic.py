@@ -1,7 +1,9 @@
 from unittest.mock import patch
 
+from odoo.fields import Domain
 from odoo.tests import TransactionCase, new_test_user, tagged
 
+from odoo.addons.pan_style_pro_search import _uninstall_hook
 from odoo.addons.pan_style_pro_search.models.base import MAX_PATHS
 
 
@@ -206,6 +208,87 @@ class TestSmartSearchGeneric(TransactionCase):
         # "vlindreklep": e and r swapped; trigram similarity alone misses it.
         self.assertEqual(self.env["res.partner"].search(scope + [("x_smart_search", "ilike", "vlindreklep")]), partner)
         self.assertEqual(self.env["res.partner"]._pan_smart_search_swaps("abc"), ["acb", "bac"])
+
+    def test_threshold_out_of_range_does_not_break_search(self):
+        partner = self.env["res.partner"].create({"name": "Vlinderklep Hoogland"})
+        for value in ("5", "-1", "nan", "half", ""):
+            self.env["ir.config_parameter"].sudo().set_param("pan_style_pro_search.word_similarity_threshold", value)
+            self.env.cr.__dict__.pop("_pan_smart_search_threshold_set", None)
+            found = self.env["res.partner"].search([("id", "=", partner.id), ("x_smart_search", "ilike", "vlinderklep")])
+            self.assertEqual(found, partner, value)
+
+    def test_strange_terms_do_not_break_search(self):
+        partner = self.env["res.partner"].create({"name": "100% <b>O'Neil</b> \\ مرحبا 😀 日本"})
+        scope = [("id", "=", partner.id)]
+        for term in ("100%", "<b>", "o'neil", "مرحبا", "😀", "日本"):
+            self.assertEqual(self.env["res.partner"].search(scope + [("x_smart_search", "ilike", term)]), partner, term)
+        for term in ("%zz%", "a\\", "'; drop table x;--", "(((((", "[a-z]+", ".*", "$1", "x" * 500, "&|!", "a\tb\nc"):
+            self.assertFalse(self.env["res.partner"].search(scope + [("x_smart_search", "ilike", term)]), term)
+            self.env["pan.smart.search.global"].search_everywhere(term)
+        # A wildcard of Odoo's own ilike, as in every other search field.
+        self.assertTrue(self.env["res.partner"].search(scope + [("x_smart_search", "ilike", "__")]))
+
+    def test_a_table_not_analyzed_yet_still_counts(self):
+        self.env.cr.execute("UPDATE pg_class SET reltuples = -1 WHERE relname = 'res_partner'")
+        sizes = self.env["pan.smart.search.global"]._pan_smart_search_sizes(["res_partner"])
+        self.assertGreater(sizes["res_partner"], 0)
+
+    def test_short_word_in_the_title_of_a_record_named_by_its_number(self):
+        """As a helpdesk ticket: "Product quality not maintained", HT00008."""
+        partner = self.env["res.partner"].create({"name": "Machine is op zaal stil", "ref": "HT00008"})
+        Partner = self.env["res.partner"]
+        with patch.object(type(Partner), "_pan_smart_search_name_field", lambda self: "ref" if self._name == "res.partner" else "name"):
+            for term in ("Machine is op zaal stil", "ht00008 op"):
+                domain = Partner._pan_smart_search_domain(term, ["ref", "name"])
+                self.assertEqual(Partner.search(domain & Domain("id", "=", partner.id)), partner, term)
+
+    def test_main_documents_come_before_large_tables(self):
+        """Contacts, products, orders: found however large the rest is."""
+        Global = self.env["pan.smart.search.global"]
+        for model in ("res.partner", "mail.blacklist", "discuss.channel"):
+            action = self.env["ir.actions.act_window"].create({"name": model, "res_model": model})
+            self.env["ir.ui.menu"].create({"name": model, "action": f"ir.actions.act_window,{action.id}"})
+        with patch.object(type(Global), "_pan_smart_search_sizes", lambda self, tables: {table: 0 if table == "res_partner" else 10**6 for table in tables}):
+            self.env.registry.clear_cache()
+            models = Global._pan_smart_search_models()
+        self.env.registry.clear_cache()
+        self.assertEqual(models[0], "res.partner")
+        self.assertGreater(len(models), 1, "the rest still follows")
+
+    def test_switching_forgets_what_open_pages_cached_meanwhile(self):
+        """An open page's request between the save and the commit reads the
+        old groups back into the cache. The job that starts after the commit
+        clears it, whether smart search goes on or off."""
+        job = self.env.ref("pan_style_pro_search.ir_cron_smart_search_indexes")
+        Trigger = self.env["ir.cron.trigger"].sudo()
+        for enabled in (False, True):
+            Trigger.search([("cron_id", "=", job.id)]).unlink()
+            self._set(enabled)
+            self.assertTrue(Trigger.search_count([("cron_id", "=", job.id)]), enabled)
+            cleared = []
+            with patch.object(type(self.env.registry), "clear_cache", lambda registry, *names: cleared.extend(names)):
+                self.env["ir.model"]._pan_smart_search_ensure_indexes()
+            self.assertEqual({"default", "groups"} - set(cleared), set(), enabled)
+
+    def test_uninstall_removes_the_field_from_every_model(self):
+        self.env.cr.execute("SELECT count(*) FROM ir_model_fields WHERE name = 'x_smart_search'")
+        self.assertGreater(self.env.cr.fetchone()[0], 0)
+        # One that somebody made by hand under the same name is theirs.
+        self.env.cr.execute("""UPDATE ir_model_fields SET state = 'manual' WHERE id = (
+            SELECT min(id) FROM ir_model_fields WHERE name = 'x_smart_search') RETURNING id""")
+        by_hand = self.env.cr.fetchall()
+        _uninstall_hook(self.env)
+        self.env.cr.execute("SELECT id FROM ir_model_fields WHERE name = 'x_smart_search'")
+        self.assertEqual(self.env.cr.fetchall(), by_hand)
+
+    def test_uninstall_leaves_no_indexes_or_parameters(self):
+        if self.env.registry.has_trigram:
+            self.assertTrue(self.env["res.partner"]._pan_smart_search_ensure_index(0))
+        self.env["ir.config_parameter"].sudo().set_param("pan_style_pro_search.word_similarity_threshold", "0.6")
+        _uninstall_hook(self.env)
+        self.env.cr.execute("SELECT indexname FROM pg_indexes WHERE indexname LIKE '%%pan_fold_trgm%%'")
+        self.assertFalse(self.env.cr.fetchall())
+        self.assertFalse(self.env["ir.config_parameter"].sudo().search_count([("key", "=like", "pan\\_style\\_pro\\_search.%")]))
 
     def test_usage_ranks_equal_matches(self):
         Partner = self.env["res.partner"]

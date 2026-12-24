@@ -138,7 +138,7 @@ body.pan-resizing {
   }
 
   &:hover {
-    color: var(--pan-accent);
+    color: var(--pan-accent-text);
   }
 
   // Collapsed: an outline button, the only way back to the panel
@@ -169,11 +169,15 @@ body.pan-resizing {
 .o-mail-Chatter-logNote.btn-primary {
   background-color: var(--pan-accent) !important;
   border-color: var(--pan-accent) !important;
+  color: var(--pan-accent-foreground) !important;
 
   &:hover,
-  &:focus {
+  &:focus,
+  &:active,
+  &.active {
     background-color: var(--pan-accent-hover) !important;
     border-color: var(--pan-accent-hover) !important;
+    color: var(--pan-accent-hover-foreground) !important;
   }
 }
 
@@ -183,7 +187,7 @@ body.pan-resizing {
   transition: color 0.15s ease !important;
 
   &:hover {
-    color: var(--pan-accent) !important;
+    color: var(--pan-accent-text) !important;
   }
 }
 
@@ -203,7 +207,7 @@ body.pan-resizing {
 
 // Starred message accent
 .o-mail-Message-moreMenu .fa-star {
-  color: var(--pan-accent) !important;
+  color: var(--pan-accent-text) !important;
 }
 
 // ─── Composer ───────────────────────────────────────────────────────────────
@@ -224,9 +228,13 @@ body.pan-resizing {
 // Send button in composer — accent
 .o-mail-Composer-actions .o-mail-Composer-send {
   background-color: var(--pan-accent) !important;
+  color: var(--pan-accent-foreground) !important;
 
-  &:hover {
+  &:hover,
+  &:focus,
+  &:active {
     background-color: var(--pan-accent-hover) !important;
+    color: var(--pan-accent-hover-foreground) !important;
   }
 }
 
@@ -236,7 +244,7 @@ body.pan-resizing {
   transition: color 0.15s ease !important;
 
   &:hover {
-    color: var(--pan-accent) !important;
+    color: var(--pan-accent-text) !important;
   }
 }
 

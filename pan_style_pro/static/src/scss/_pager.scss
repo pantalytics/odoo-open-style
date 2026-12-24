@@ -35,7 +35,7 @@
   &:hover,
   &:focus {
     background-color: rgba(var(--pan-accent-rgb), 0.1) !important;
-    color: var(--pan-accent) !important;
+    color: var(--pan-accent-text) !important;
     outline: none !important;
   }
 }
@@ -63,13 +63,13 @@
   &:focus-visible {
     background-color: rgba(var(--pan-accent-rgb), 0.1) !important;
     border-color: var(--pan-border) !important;
-    color: var(--pan-accent) !important;
+    color: var(--pan-accent-text) !important;
     outline: none !important;
   }
 
   &:active {
     background-color: rgba(var(--pan-accent-rgb), 0.18) !important;
-    color: var(--pan-accent-hover) !important;
+    color: var(--pan-accent-text-hover) !important;
   }
 
   &:disabled {

@@ -11,12 +11,13 @@ is one extra option on top of it.
 "gemini furnitre"    -> the sales orders of Gemini Furniture          (typo in the linked customer)
 ```
 
-## Switching it on
+## Switching it off and on
 
-Settings > Open Style > Search > **Use smart search**. Off by default.
+Settings > Open Style > Search > **Use smart search**. On from a new install.
 
-- The module installs automatically with `pan_style_pro`. Installing Open Style
-  never changes how search behaves until someone ticks the box.
+- The module installs automatically with `pan_style_pro` and switches itself on
+  (`_post_init_hook`). An upgrade does not run that: a database that has it off
+  keeps it off.
 - The box applies to all internal users at once. It is a standard Odoo group
   toggle (`group_pan_smart_search` implies `group_smart_search` on
   `base.group_user`); nothing is installed or uninstalled.
@@ -50,7 +51,9 @@ Which models, without configuration: the window actions behind the menus this
 user can see, limited to business documents (models with a chatter:
 contacts, products, orders, invoices, tasks; not countries or units of
 measure), a child of an `_inherits` parent dropped in favour of the parent
-(products, not also variants), largest tables first, at most 8. Cached per
+(products, not also variants), at most 8: first contacts, products, sales
+orders, invoices, tickets, tasks, leads and purchase orders (`MAIN_MODELS`),
+then the largest tables. Chosen anew daily, per
 user. Per model it looks the record up the way a dropdown does (the dropdown
 fields, `_rec_names_search`, not the whole search view), typos on the record's
 own name, without the "does this word occur literally?" probe; all models go
@@ -276,7 +279,7 @@ similarity, default threshold 0.5), and only for a word that occurs nowhere as
 typed, like Google's "did you mean": "lasbogt" gets typo matching, "staal"
 does not. For a common word typo matching only added near-misses (1,165 hits
 instead of 1,070) at three times the cost. Without `pg_trgm` in the database smart search still works,
-literally only.
+literally and with swapped letters only.
 
 Swapped letters (`pijpbuegel`, `verloposchakel`) are not caught by trigram
 similarity at 0.5 (at 0.4 they are, but then `moer m8` also finds anchors and
@@ -326,8 +329,8 @@ Measured server-side.
 
 | Data | Standard, 1 word | Smart |
 |---|---|---|
-| 10,806 products (JMB) | 35 ms | 129 ms (3 words, 7 fields) |
-| 5,123 contacts (JMB) | 10 ms | 102 ms (2 words, 8 fields) |
+| 10,806 products (customer database) | 35 ms | 129 ms (3 words, 7 fields) |
+| 5,123 contacts (customer database) | 10 ms | 102 ms (2 words, 8 fields) |
 | 500,000 contacts, no trigram index | 106 ms | 261 ms literal; typo match **563 ms per word** |
 | 500,000 contacts, trigram index on the name | 1 ms | typo match **7 ms** |
 
@@ -342,6 +345,12 @@ gets its own GIN trigram index:
   introduced it) indexes the name of every eligible table with 1,000 rows or
   more (`INDEX_MIN_ROWS`); a table never analyzed yet is counted exactly;
 - with the index: 10,810 products 41-88 ms per search bar request.
+
+PostgreSQL counts that expression as free and so reads a table of some
+thousands of rows instead of using the index. The palette's query tells it not
+to (`enable_seqscan` off for that one query, `jit` too, or the inflated estimate
+would start the compiler): 6,000 contacts in a scan of 350 ms, 15 ms through
+the index.
 
 Two more rules keep it cheap:
 

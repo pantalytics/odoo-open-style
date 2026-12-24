@@ -19,6 +19,14 @@ function report(env, error) {
     env.services.notification?.add(_t("Your view could not be saved."), { type: "warning" });
 }
 
+// One write at a time, in the order the user made the changes: side by side the
+// first one could land last and win, or both create the row.
+let writes = Promise.resolve();
+function write(env, method, args, kwargs) {
+    writes = writes.then(() => env.services.orm.call("pan.view", method, args, kwargs)).catch((error) => report(env, error));
+    return writes;
+}
+
 function sides(resModel, viewType) {
     return (views[resModel] ||= {})[viewType] ||= { mine: null, shared: null };
 }
@@ -83,9 +91,7 @@ export const panViews = {
             }
         }
         side[scope] = next;
-        return env.services.orm
-            .call("pan.view", "save", [resModel, payload], { view_type: viewType, shared: scope === "shared" })
-            .catch((error) => report(env, error));
+        return write(env, "save", [resModel, payload], { view_type: viewType, shared: scope === "shared" });
     },
 
     /**
@@ -95,8 +101,6 @@ export const panViews = {
     reset(env, resModel, viewType = "list") {
         const scope = this.scope;
         sides(resModel, viewType)[scope] = null;
-        return env.services.orm
-            .call("pan.view", "reset", [resModel], { view_type: viewType, shared: scope === "shared" })
-            .catch((error) => report(env, error));
+        return write(env, "reset", [resModel], { view_type: viewType, shared: scope === "shared" });
     },
 };

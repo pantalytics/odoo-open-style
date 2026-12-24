@@ -19,12 +19,16 @@ class IrModel(models.Model):
 
     @api.model
     def _pan_smart_search_ensure_indexes(self):
-        """Daily cron, and right after the setting is switched on."""
+        """Daily cron, and right after the setting is switched on or off."""
         group = self.env.ref(GROUP, raise_if_not_found=False)
-        if not self.env.registry.has_trigram or group not in self.env.ref("base.group_user").all_implied_ids:
-            return
-        for model_name in list(self.env.registry):
-            self.env[model_name]._pan_smart_search_ensure_index(INDEX_MIN_ROWS)
+        if self.env.registry.has_trigram and group in self.env.ref("base.group_user").all_implied_ids:
+            for model_name in list(self.env.registry):
+                self.env[model_name]._pan_smart_search_ensure_index(INDEX_MIN_ROWS)
+        # The palette's choice of models goes by table size: choose anew. And
+        # the users' groups: Odoo forgets those while the setting is saved,
+        # before the commit, and a request of an open page in between caches
+        # the old ones again. Smart search then stayed off for that user.
+        self.env.registry.clear_cache("default", "groups")
 
 
 class Base(models.AbstractModel):
@@ -42,7 +46,13 @@ class Base(models.AbstractModel):
             # Lives on another table, which gets its own index.
             return False
         cr = self.env.cr
-        cr.execute("SELECT reltuples FROM pg_class WHERE relname = %s AND relkind = 'r'", [self._table])
+        # The planner's count stands still between two analyses, the live count
+        # follows an import within seconds.
+        cr.execute(
+            """SELECT CASE WHEN reltuples < 0 THEN -1 ELSE greatest(reltuples, pg_stat_get_live_tuples(oid)) END
+               FROM pg_class WHERE relname = %s AND relkind = 'r'""",
+            [self._table],
+        )
         row = cr.fetchone()
         if row and row[0] < 0:
             # Never analyzed yet (fresh table): PostgreSQL reports -1. Count.

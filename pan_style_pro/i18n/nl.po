@@ -15,16 +15,254 @@ msgstr ""
 "Language: nl\n"
 
 #. module: pan_style_pro
-#. odoo-javascript
-#: code:addons/pan_style_pro/static/src/xml/list_columns.xml:0
-msgid "View"
-msgstr "Weergave"
+#. odoo-python
+#: code:addons/pan_style_pro/models/res_config_settings.py:0
+msgid ""
+"%(setting)s: \"%(value)s\" is not a color. Use #5b58d8 or rgba(0, 0, 0, "
+"0.1)."
+msgstr ""
+"%(setting)s: \"%(value)s\" is geen kleur. Gebruik #5b58d8 of rgba(0, 0, 0, "
+"0.1)."
+
+#. module: pan_style_pro
+#. odoo-python
+#: code:addons/pan_style_pro/models/res_config_settings.py:0
+msgid ""
+"%(setting)s: \"%(value)s\" is see-through. Use a solid color, such as "
+"#5b58d8."
+msgstr ""
+"%(setting)s: \"%(value)s\" is doorzichtig. Gebruik een dekkende kleur, zoals"
+" #5b58d8."
+
+#. module: pan_style_pro
+#: model_terms:ir.ui.view,arch_db:pan_style_pro.res_config_settings_view_form
+msgid ""
+"<i class=\"fa fa-external-link me-1\" "
+"title=\"Documentation\"/>github.com/pantalytics/odoo-open-style"
+msgstr ""
+"<i class=\"fa fa-external-link me-1\" "
+"title=\"Documentatie\"/>github.com/pantalytics/odoo-open-style"
+
+#. module: pan_style_pro
+#: model_terms:ir.ui.view,arch_db:pan_style_pro.res_config_settings_view_form
+msgid "<span class=\"o_form_label\">Documentation</span>"
+msgstr "<span class=\"o_form_label\">Documentatie</span>"
+
+#. module: pan_style_pro
+#: model_terms:ir.ui.view,arch_db:pan_style_pro.res_config_settings_view_form
+msgid ""
+"<span class=\"pan-color-label\"/>\n"
+"                                        <span class=\"pan-color-col-header\">Light</span>\n"
+"                                        <span class=\"pan-color-col-header\">Dark</span>"
+msgstr ""
+"<span class=\"pan-color-label\"/>\n"
+"                                        <span class=\"pan-color-col-header\">Licht</span>\n"
+"                                        <span class=\"pan-color-col-header\">Donker</span>"
+
+#. module: pan_style_pro
+#: model_terms:ir.ui.view,arch_db:pan_style_pro.res_config_settings_view_form
+msgid ""
+"<span class=\"pan-fine-tune-label\"/>\n"
+"                                        <span class=\"pan-fine-tune-col-header\">Light</span>\n"
+"                                        <span class=\"pan-fine-tune-col-header\">Dark</span>"
+msgstr ""
+"<span class=\"pan-fine-tune-label\"/>\n"
+"                                        <span class=\"pan-fine-tune-col-header\">Licht</span>\n"
+"                                        <span class=\"pan-fine-tune-col-header\">Donker</span>"
+
+#. module: pan_style_pro
+#: model:ir.model.constraint,message:pan_style_pro.constraint_pan_view_unique_user_model_type
+msgid "A user has one view per model and view type."
+msgstr "Een gebruiker heeft één weergave per model en weergavetype."
+
+#. module: pan_style_pro
+#: model_terms:ir.ui.view,arch_db:pan_style_pro.res_config_settings_view_form
+msgid "About"
+msgstr "Over"
+
+#. module: pan_style_pro
+#: model_terms:ir.ui.view,arch_db:pan_style_pro.res_config_settings_view_form
+msgid "Accent"
+msgstr "Accent"
+
+#. module: pan_style_pro
+#: model:ir.model.fields,field_description:pan_style_pro.field_res_config_settings__x_pan_accent_color
+msgid "Accent Color"
+msgstr "Accentkleur"
+
+#. module: pan_style_pro
+#: model_terms:ir.ui.view,arch_db:pan_style_pro.res_config_settings_view_form
+msgid "Accent Hover"
+msgstr "Accent bij aanwijzen"
+
+#. module: pan_style_pro
+#: model:ir.model.fields,field_description:pan_style_pro.field_res_config_settings__x_pan_accent_hover_color
+msgid "Accent Hover Color"
+msgstr "Accentkleur bij aanwijzen"
+
+#. module: pan_style_pro
+#: model:ir.model.fields.selection,name:pan_style_pro.selection__pan_view__view_type__activity
+msgid "Activity"
+msgstr "Activiteit"
+
+#. module: pan_style_pro
+#: model_terms:ir.ui.view,arch_db:pan_style_pro.res_config_settings_view_form
+msgid "Background"
+msgstr "Achtergrond"
+
+#. module: pan_style_pro
+#: model:ir.model.fields,field_description:pan_style_pro.field_res_config_settings__x_pan_bg_color
+msgid "Background Color"
+msgstr "Achtergrondkleur"
+
+#. module: pan_style_pro
+#: model:ir.model,name:pan_style_pro.model_base
+msgid "Base"
+msgstr "Basis"
+
+#. module: pan_style_pro
+#: model_terms:ir.ui.view,arch_db:pan_style_pro.res_config_settings_view_form
+msgid "Border"
+msgstr "Rand"
+
+#. module: pan_style_pro
+#: model:ir.model.fields,field_description:pan_style_pro.field_res_config_settings__x_pan_border_color
+msgid "Border Color"
+msgstr "Randkleur"
+
+#. module: pan_style_pro
+#: model:ir.model.fields.selection,name:pan_style_pro.selection__pan_view__view_type__calendar
+msgid "Calendar"
+msgstr "Kalender"
 
 #. module: pan_style_pro
 #. odoo-javascript
 #: code:addons/pan_style_pro/static/src/xml/list_columns.xml:0
-msgid "My view"
-msgstr "Mijn weergave"
+msgid "Clear the search to drag columns."
+msgstr "Maak het zoekveld leeg om kolommen te slepen."
+
+#. module: pan_style_pro
+#: model_terms:ir.ui.view,arch_db:pan_style_pro.res_config_settings_view_form
+msgid "Colors"
+msgstr "Kleuren"
+
+#. module: pan_style_pro
+#. odoo-javascript
+#: code:addons/pan_style_pro/static/src/xml/list_columns.xml:0
+#: model:ir.model.fields,field_description:pan_style_pro.field_pan_view__columns
+msgid "Columns"
+msgstr "Kolommen"
+
+#. module: pan_style_pro
+#: model:ir.model.fields,help:pan_style_pro.field_res_config_settings__x_pan_has_dark_mode
+msgid ""
+"Community has no dark mode of its own: only with Enterprise or a dark mode "
+"module do the dark colors show."
+msgstr ""
+"Community heeft geen eigen donkere modus: de donkere kleuren zijn alleen te "
+"zien met Enterprise of een module voor donkere modus."
+
+#. module: pan_style_pro
+#: model:ir.model,name:pan_style_pro.model_res_config_settings
+msgid "Config Settings"
+msgstr "Configuratie-instellingen"
+
+#. module: pan_style_pro
+#: model:ir.model.fields,field_description:pan_style_pro.field_pan_view__create_uid
+msgid "Created by"
+msgstr "Aangemaakt door"
+
+#. module: pan_style_pro
+#: model:ir.model.fields,field_description:pan_style_pro.field_pan_view__create_date
+msgid "Created on"
+msgstr "Aangemaakt op"
+
+#. module: pan_style_pro
+#: model:ir.model.fields,field_description:pan_style_pro.field_res_config_settings__x_pan_dark_accent_color
+msgid "Dark Accent Color"
+msgstr "Donkere accentkleur"
+
+#. module: pan_style_pro
+#: model:ir.model.fields,field_description:pan_style_pro.field_res_config_settings__x_pan_dark_accent_hover_color
+msgid "Dark Accent Hover Color"
+msgstr "Donkere accentkleur bij aanwijzen"
+
+#. module: pan_style_pro
+#: model:ir.model.fields,field_description:pan_style_pro.field_res_config_settings__x_pan_dark_bg_color
+msgid "Dark Background Color"
+msgstr "Donkere achtergrondkleur"
+
+#. module: pan_style_pro
+#: model:ir.model.fields,field_description:pan_style_pro.field_res_config_settings__x_pan_dark_border_color
+msgid "Dark Border Color"
+msgstr "Donkere randkleur"
+
+#. module: pan_style_pro
+#: model:ir.model.fields,field_description:pan_style_pro.field_res_config_settings__x_pan_dark_navbar_bg_color
+msgid "Dark Navbar Background"
+msgstr "Donkere achtergrond navigatiebalk"
+
+#. module: pan_style_pro
+#: model:ir.model.fields,field_description:pan_style_pro.field_res_config_settings__x_pan_dark_navbar_border_color
+msgid "Dark Navbar Border"
+msgstr "Donkere rand navigatiebalk"
+
+#. module: pan_style_pro
+#: model:ir.model.fields,field_description:pan_style_pro.field_res_config_settings__x_pan_dark_bg_secondary_color
+msgid "Dark Secondary Background"
+msgstr "Donkere tweede achtergrondkleur"
+
+#. module: pan_style_pro
+#: model:ir.model.fields,field_description:pan_style_pro.field_res_config_settings__x_pan_dark_text_secondary_color
+msgid "Dark Secondary Text Color"
+msgstr "Donkere tweede tekstkleur"
+
+#. module: pan_style_pro
+#: model:ir.model.fields,field_description:pan_style_pro.field_res_config_settings__x_pan_dark_border_strong_color
+msgid "Dark Strong Border Color"
+msgstr "Donkere sterke randkleur"
+
+#. module: pan_style_pro
+#: model:ir.model.fields,field_description:pan_style_pro.field_res_config_settings__x_pan_dark_text_color
+msgid "Dark Text Color"
+msgstr "Donkere tekstkleur"
+
+#. module: pan_style_pro
+#: model:ir.model.fields,field_description:pan_style_pro.field_res_config_settings__x_pan_has_dark_mode
+msgid "Dark mode available"
+msgstr "Donkere modus beschikbaar"
+
+#. module: pan_style_pro
+#. odoo-javascript
+#: code:addons/pan_style_pro/static/src/xml/detail.xml:0
+#: model:ir.model.fields,field_description:pan_style_pro.field_pan_view__detail
+msgid "Detail"
+msgstr "Detail"
+
+#. module: pan_style_pro
+#. odoo-javascript
+#: code:addons/pan_style_pro/static/src/js/pan_detail.js:0
+msgid "Detail: %s"
+msgstr "Detail: %s"
+
+#. module: pan_style_pro
+#: model:ir.model.fields,field_description:pan_style_pro.field_ir_http__display_name
+#: model:ir.model.fields,field_description:pan_style_pro.field_pan_view__display_name
+#: model:ir.model.fields,field_description:pan_style_pro.field_res_config_settings__display_name
+#: model:ir.model.fields,field_description:pan_style_pro.field_res_users_settings__display_name
+msgid "Display Name"
+msgstr "Schermnaam"
+
+#. module: pan_style_pro
+#. odoo-javascript
+#: code:addons/pan_style_pro/static/src/xml/list_columns.xml:0
+msgid "Drag to move this column"
+msgstr "Sleep om deze kolom te verplaatsen"
+
+#. module: pan_style_pro
+#: model:ir.model.fields,help:pan_style_pro.field_pan_view__user_id
+msgid "Empty: the view everyone gets who has no view of their own."
+msgstr "Leeg: de weergave voor iedereen die geen eigen weergave heeft."
 
 #. module: pan_style_pro
 #. odoo-javascript
@@ -35,44 +273,19 @@ msgstr "Weergave van iedereen"
 #. module: pan_style_pro
 #. odoo-javascript
 #: code:addons/pan_style_pro/static/src/xml/list_columns.xml:0
-msgid "Reset my view"
-msgstr "Mijn weergave herstellen"
-
-#. module: pan_style_pro
-#. odoo-javascript
-#: code:addons/pan_style_pro/static/src/xml/list_columns.xml:0
 msgid "Everyone's view: set by an administrator"
 msgstr "Weergave van iedereen: ingesteld door een beheerder"
 
 #. module: pan_style_pro
 #. odoo-javascript
-#: code:addons/pan_style_pro/static/src/xml/list_columns.xml:0
-msgid "Only administrators can change the view for everyone."
-msgstr "Alleen beheerders kunnen de weergave van iedereen wijzigen."
+#: code:addons/pan_style_pro/static/src/js/pan_detail.js:0
+msgid "Everything"
+msgstr "Alles"
 
 #. module: pan_style_pro
-#. odoo-javascript
-#: code:addons/pan_style_pro/static/src/xml/list_columns.xml:0
-msgid "Reset everyone's view"
-msgstr "Weergave van iedereen herstellen"
-
-#. module: pan_style_pro
-#. odoo-javascript
-#: code:addons/pan_style_pro/static/src/js/pan_view_store.js:0
-msgid "Your view could not be saved."
-msgstr "Je weergave kon niet worden opgeslagen."
-
-#. module: pan_style_pro
-#. odoo-javascript
-#: code:addons/pan_style_pro/static/src/xml/list_columns.xml:0
-msgid "Drag to move this column"
-msgstr "Sleep om deze kolom te verplaatsen"
-
-#. module: pan_style_pro
-#. odoo-javascript
-#: code:addons/pan_style_pro/static/src/xml/list_columns.xml:0
-msgid "Columns"
-msgstr "Kolommen"
+#: model:ir.model.fields,field_description:pan_style_pro.field_pan_view__filter
+msgid "Filter"
+msgstr "Filter"
 
 #. module: pan_style_pro
 #. odoo-javascript
@@ -81,34 +294,35 @@ msgid "Find a column"
 msgstr "Kolom zoeken"
 
 #. module: pan_style_pro
-#. odoo-javascript
-#: code:addons/pan_style_pro/static/src/xml/list_columns.xml:0
-msgid "Clear the search to drag columns."
-msgstr "Maak het zoekveld leeg om kolommen te slepen."
+#: model_terms:ir.ui.view,arch_db:pan_style_pro.res_config_settings_view_form
+msgid "Fine-tuning"
+msgstr "Fijnafstelling"
+
+#. module: pan_style_pro
+#: model:ir.model.fields.selection,name:pan_style_pro.selection__pan_view__view_type__graph
+msgid "Graph"
+msgstr "Grafiek"
+
+#. module: pan_style_pro
+#: model:ir.model.fields,field_description:pan_style_pro.field_pan_view__group_by
+msgid "Group By"
+msgstr "Groeperen op"
+
+#. module: pan_style_pro
+#: model:ir.model,name:pan_style_pro.model_ir_http
+msgid "HTTP Routing"
+msgstr "HTTP routing"
+
+#. module: pan_style_pro
+#: model:ir.model.fields,field_description:pan_style_pro.field_res_users_settings__hidden_apps
+msgid "Hidden Apps"
+msgstr "Verborgen apps"
 
 #. module: pan_style_pro
 #. odoo-javascript
-#: code:addons/pan_style_pro/static/src/xml/list_columns.xml:0
-msgid "This list always shows this column"
-msgstr "Deze lijst toont deze kolom altijd"
-
-#. module: pan_style_pro
-#. odoo-javascript
-#: code:addons/pan_style_pro/static/src/js/pan_field_list.js:0
-msgid "Hide this column"
-msgstr "Kolom verbergen"
-
-#. module: pan_style_pro
-#. odoo-javascript
-#: code:addons/pan_style_pro/static/src/js/pan_field_list.js:0
-msgid "Show this column"
-msgstr "Kolom tonen"
-
-#. module: pan_style_pro
-#. odoo-javascript
-#: code:addons/pan_style_pro/static/src/js/chatter_resizer.js:0
-msgid "Show chatter"
-msgstr "Chatter tonen"
+#: code:addons/pan_style_pro/static/src/xml/home_menu_community.xml:0
+msgid "Hide app"
+msgstr "App verbergen"
 
 #. module: pan_style_pro
 #. odoo-javascript
@@ -119,20 +333,271 @@ msgstr "Chatter verbergen"
 #. module: pan_style_pro
 #. odoo-javascript
 #: code:addons/pan_style_pro/static/src/js/chatter_resizer.js:0
-msgid "Show form"
-msgstr "Formulier tonen"
-
-#. module: pan_style_pro
-#. odoo-javascript
-#: code:addons/pan_style_pro/static/src/js/chatter_resizer.js:0
 msgid "Hide form"
 msgstr "Formulier verbergen"
 
 #. module: pan_style_pro
 #. odoo-javascript
-#: code:addons/pan_style_pro/static/src/xml/detail.xml:0
-msgid "Detail"
-msgstr "Detail"
+#: code:addons/pan_style_pro/static/src/js/pan_field_list.js:0
+msgid "Hide this column"
+msgstr "Kolom verbergen"
+
+#. module: pan_style_pro
+#. odoo-javascript
+#: code:addons/pan_style_pro/static/src/xml/home_menu_community.xml:0
+msgid "Home Menu"
+msgstr "Startmenu"
+
+#. module: pan_style_pro
+#: model:ir.model.fields,field_description:pan_style_pro.field_res_users_settings__homemenu_config
+msgid "Home Menu Config"
+msgstr "Configuratie startmenu"
+
+#. module: pan_style_pro
+#: model:ir.model.fields,help:pan_style_pro.field_pan_view__detail
+msgid ""
+"How much a card of this model shows: 1 its title, 2 its title and text, 3 "
+"everything. Empty: everything. Stored on the kanban view."
+msgstr ""
+"Hoeveel een kaart van dit model toont: 1 de titel, 2 de titel en de tekst, 3"
+" alles. Leeg: alles. Opgeslagen op de kanbanweergave."
+
+#. module: pan_style_pro
+#: model:ir.model.fields,field_description:pan_style_pro.field_ir_http__id
+#: model:ir.model.fields,field_description:pan_style_pro.field_pan_view__id
+#: model:ir.model.fields,field_description:pan_style_pro.field_res_config_settings__id
+#: model:ir.model.fields,field_description:pan_style_pro.field_res_users_settings__id
+msgid "ID"
+msgstr "ID"
+
+#. module: pan_style_pro
+#: model:ir.model.fields.selection,name:pan_style_pro.selection__pan_view__view_type__kanban
+msgid "Kanban"
+msgstr "Kanban"
+
+#. module: pan_style_pro
+#: model:ir.model.fields,field_description:pan_style_pro.field_pan_view__write_uid
+msgid "Last Updated by"
+msgstr "Laatst bijgewerkt door"
+
+#. module: pan_style_pro
+#: model:ir.model.fields,field_description:pan_style_pro.field_pan_view__write_date
+msgid "Last Updated on"
+msgstr "Laatst bijgewerkt op"
+
+#. module: pan_style_pro
+#: model:ir.model.fields.selection,name:pan_style_pro.selection__pan_view__view_type__list
+msgid "List"
+msgstr "Lijst"
+
+#. module: pan_style_pro
+#: model:ir.model.fields,help:pan_style_pro.field_pan_view__group_by
+msgid "List of field names to group by, outer group first."
+msgstr "Lijst van veldnamen om op te groeperen, buitenste groep eerst."
+
+#. module: pan_style_pro
+#: model:ir.model.fields,help:pan_style_pro.field_pan_view__sort
+msgid "List of {name, asc}, first sort key first."
+msgstr "Lijst van {name, asc}, eerste sorteersleutel eerst."
+
+#. module: pan_style_pro
+#: model:ir.model.fields,field_description:pan_style_pro.field_pan_view__res_model
+msgid "Model"
+msgstr "Model"
+
+#. module: pan_style_pro
+#: model_terms:ir.ui.view,arch_db:pan_style_pro.res_config_settings_view_form
+msgid "Muted Text"
+msgstr "Gedempte tekst"
+
+#. module: pan_style_pro
+#. odoo-javascript
+#: code:addons/pan_style_pro/static/src/xml/list_columns.xml:0
+msgid "My view"
+msgstr "Mijn weergave"
+
+#. module: pan_style_pro
+#: model_terms:ir.ui.view,arch_db:pan_style_pro.res_config_settings_view_form
+msgid "Navbar"
+msgstr "Navigatiebalk"
+
+#. module: pan_style_pro
+#: model:ir.model.fields,field_description:pan_style_pro.field_res_config_settings__x_pan_navbar_bg_color
+msgid "Navbar Background"
+msgstr "Achtergrond navigatiebalk"
+
+#. module: pan_style_pro
+#: model:ir.model.fields,field_description:pan_style_pro.field_res_config_settings__x_pan_navbar_border_color
+#: model_terms:ir.ui.view,arch_db:pan_style_pro.res_config_settings_view_form
+msgid "Navbar Border"
+msgstr "Rand navigatiebalk"
+
+#. module: pan_style_pro
+#. odoo-javascript
+#: code:addons/pan_style_pro/static/src/xml/list_columns.xml:0
+msgid "Only administrators can change the view for everyone."
+msgstr "Alleen beheerders kunnen de weergave van iedereen wijzigen."
+
+#. module: pan_style_pro
+#. odoo-python
+#: code:addons/pan_style_pro/models/res_config_settings.py:0
+msgid "Only an administrator can change these settings."
+msgstr "Alleen een beheerder kan deze instellingen wijzigen."
+
+#. module: pan_style_pro
+#. odoo-python
+#: code:addons/pan_style_pro/models/pan_view.py:0
+msgid "Only an administrator can change whose view this is: %s"
+msgstr "Alleen een beheerder kan wijzigen van wie deze weergave is: %s"
+
+#. module: pan_style_pro
+#: model_terms:ir.ui.view,arch_db:pan_style_pro.res_config_settings_view_form
+msgid "Open Style"
+msgstr "Open Style"
+
+#. module: pan_style_pro
+#: model:ir.model.fields,help:pan_style_pro.field_pan_view__columns
+msgid ""
+"Ordered list of {name, visible, width}. name is the field, visible a boolean"
+" (default true), width in pixels or absent."
+msgstr ""
+"Geordende lijst van {name, visible, width}. name is het veld, visible een "
+"boolean (standaard waar), width in pixels of afwezig."
+
+#. module: pan_style_pro
+#: model:ir.model,name:pan_style_pro.model_pan_view
+msgid "Personal view"
+msgstr "Persoonlijke weergave"
+
+#. module: pan_style_pro
+#: model:ir.model.fields.selection,name:pan_style_pro.selection__pan_view__view_type__pivot
+msgid "Pivot"
+msgstr "Draaitabel"
+
+#. module: pan_style_pro
+#: model_terms:ir.ui.view,arch_db:pan_style_pro.res_config_settings_view_form
+msgid "Reset"
+msgstr "Herstellen"
+
+#. module: pan_style_pro
+#: model_terms:ir.ui.view,arch_db:pan_style_pro.res_config_settings_view_form
+msgid "Reset all colors (light + dark) to Pantalytics defaults?"
+msgstr ""
+"Alle kleuren (licht en donker) terugzetten naar de standaard van "
+"Pantalytics?"
+
+#. module: pan_style_pro
+#. odoo-javascript
+#: code:addons/pan_style_pro/static/src/xml/list_columns.xml:0
+msgid "Reset everyone's view"
+msgstr "Weergave van iedereen herstellen"
+
+#. module: pan_style_pro
+#. odoo-javascript
+#: code:addons/pan_style_pro/static/src/xml/list_columns.xml:0
+msgid "Reset my view"
+msgstr "Mijn weergave herstellen"
+
+#. module: pan_style_pro
+#: model_terms:ir.ui.view,arch_db:pan_style_pro.res_config_settings_view_form
+msgid "Reset to Defaults"
+msgstr "Standaardwaarden herstellen"
+
+#. module: pan_style_pro
+#. odoo-javascript
+#: code:addons/pan_style_pro/static/src/xml/home_menu_community.xml:0
+msgid "Search"
+msgstr "Zoeken"
+
+#. module: pan_style_pro
+#: model:ir.model.fields,field_description:pan_style_pro.field_res_config_settings__x_pan_bg_secondary_color
+msgid "Secondary Background"
+msgstr "Tweede achtergrondkleur"
+
+#. module: pan_style_pro
+#: model:ir.model.fields,field_description:pan_style_pro.field_res_config_settings__x_pan_text_secondary_color
+msgid "Secondary Text Color"
+msgstr "Tweede tekstkleur"
+
+#. module: pan_style_pro
+#. odoo-javascript
+#: code:addons/pan_style_pro/static/src/xml/home_menu_community.xml:0
+msgid "Show app"
+msgstr "App tonen"
+
+#. module: pan_style_pro
+#. odoo-javascript
+#: code:addons/pan_style_pro/static/src/js/chatter_resizer.js:0
+msgid "Show chatter"
+msgstr "Chatter tonen"
+
+#. module: pan_style_pro
+#. odoo-javascript
+#: code:addons/pan_style_pro/static/src/js/chatter_resizer.js:0
+msgid "Show form"
+msgstr "Formulier tonen"
+
+#. module: pan_style_pro
+#. odoo-javascript
+#: code:addons/pan_style_pro/static/src/js/pan_field_list.js:0
+msgid "Show this column"
+msgstr "Kolom tonen"
+
+#. module: pan_style_pro
+#: model:ir.model.fields,field_description:pan_style_pro.field_pan_view__sort
+msgid "Sort"
+msgstr "Sorteren"
+
+#. module: pan_style_pro
+#: model_terms:ir.ui.view,arch_db:pan_style_pro.res_config_settings_view_form
+msgid "Strong Border"
+msgstr "Sterke rand"
+
+#. module: pan_style_pro
+#: model:ir.model.fields,field_description:pan_style_pro.field_res_config_settings__x_pan_border_strong_color
+msgid "Strong Border Color"
+msgstr "Sterke randkleur"
+
+#. module: pan_style_pro
+#: model_terms:ir.ui.view,arch_db:pan_style_pro.res_config_settings_view_form
+msgid "Surface"
+msgstr "Vlak"
+
+#. module: pan_style_pro
+#: model_terms:ir.ui.view,arch_db:pan_style_pro.res_config_settings_view_form
+msgid "Text"
+msgstr "Tekst"
+
+#. module: pan_style_pro
+#: model:ir.model.fields,field_description:pan_style_pro.field_res_config_settings__x_pan_text_color
+msgid "Text Color"
+msgstr "Tekstkleur"
+
+#. module: pan_style_pro
+#: model:ir.model.fields,help:pan_style_pro.field_pan_view__filter
+msgid ""
+"The search bar, as a list of facets: {type: filter, name, options}, {type: "
+"field, name, value, label, operator} or {type: domain, domain, label}."
+msgstr ""
+"De zoekbalk, als lijst van facetten: {type: filter, name, options}, {type: "
+"field, name, value, label, operator} of {type: domain, domain, label}."
+
+#. module: pan_style_pro
+#: model:ir.model.constraint,message:pan_style_pro.constraint_pan_view_unique_shared_model_type
+msgid "There is one shared view per model and view type."
+msgstr "Er is één gedeelde weergave per model en weergavetype."
+
+#. module: pan_style_pro
+#. odoo-javascript
+#: code:addons/pan_style_pro/static/src/js/pan_detail.js:0
+msgid "These cards have no text"
+msgstr "Deze kaarten hebben geen tekst"
+
+#. module: pan_style_pro
+#. odoo-javascript
+#: code:addons/pan_style_pro/static/src/xml/list_columns.xml:0
+msgid "This list always shows this column"
+msgstr "Deze lijst toont deze kolom altijd"
 
 #. module: pan_style_pro
 #. odoo-javascript
@@ -148,18 +613,92 @@ msgstr "Titels en tekst"
 
 #. module: pan_style_pro
 #. odoo-javascript
-#: code:addons/pan_style_pro/static/src/js/pan_detail.js:0
-msgid "Everything"
-msgstr "Alles"
+#: code:addons/pan_style_pro/static/src/xml/home_menu_community.xml:0
+msgid "Type to search apps"
+msgstr "Typ om apps te zoeken"
+
+#. module: pan_style_pro
+#. odoo-python
+#: code:addons/pan_style_pro/models/pan_view.py:0
+msgid "Unknown fields in sort: %s"
+msgstr "Onbekende velden in sort: %s"
+
+#. module: pan_style_pro
+#. odoo-python
+#: code:addons/pan_style_pro/models/pan_view.py:0
+msgid "Unknown model: %s"
+msgstr "Onbekend model: %s"
+
+#. module: pan_style_pro
+#. odoo-python
+#: code:addons/pan_style_pro/models/pan_view.py:0
+msgid "Unknown view parts: %s"
+msgstr "Onbekende onderdelen van de weergave: %s"
+
+#. module: pan_style_pro
+#: model:ir.model.fields,field_description:pan_style_pro.field_pan_view__user_id
+msgid "User"
+msgstr "Gebruiker"
+
+#. module: pan_style_pro
+#: model:ir.model,name:pan_style_pro.model_res_users_settings
+msgid "User Settings"
+msgstr "Gebruikersinstellingen"
 
 #. module: pan_style_pro
 #. odoo-javascript
-#: code:addons/pan_style_pro/static/src/js/pan_detail.js:0
-msgid "These cards have no text"
-msgstr "Deze kaarten hebben geen tekst"
+#: code:addons/pan_style_pro/static/src/xml/list_columns.xml:0
+msgid "View"
+msgstr "Weergave"
+
+#. module: pan_style_pro
+#: model:ir.model.fields,field_description:pan_style_pro.field_pan_view__view_type
+msgid "View Type"
+msgstr "Weergavetype"
 
 #. module: pan_style_pro
 #. odoo-javascript
-#: code:addons/pan_style_pro/static/src/js/pan_detail.js:0
-msgid "Detail: %s"
-msgstr "Detail: %s"
+#: code:addons/pan_style_pro/static/src/js/pan_view_store.js:0
+msgid "Your view could not be saved."
+msgstr "Je weergave kon niet worden opgeslagen."
+
+#. module: pan_style_pro
+#. odoo-python
+#: code:addons/pan_style_pro/models/pan_view.py:0
+msgid "columns must be a list of {name, visible, width}."
+msgstr "columns moet een lijst van {name, visible, width} zijn."
+
+#. module: pan_style_pro
+#. odoo-python
+#: code:addons/pan_style_pro/models/pan_view.py:0
+msgid "detail must be 1 (titles), 2 (titles and text) or 3 (everything)."
+msgstr "detail moet 1 (titels), 2 (titels en tekst) of 3 (alles) zijn."
+
+#. module: pan_style_pro
+#. odoo-python
+#: code:addons/pan_style_pro/models/pan_view.py:0
+msgid "filter must be a list of filter, field or domain facets."
+msgstr "filter moet een lijst van filter-, veld- of domeinfacetten zijn."
+
+#. module: pan_style_pro
+#. odoo-python
+#: code:addons/pan_style_pro/models/pan_view.py:0
+msgid "group_by must be a list of field names."
+msgstr "group_by moet een lijst van veldnamen zijn."
+
+#. module: pan_style_pro
+#. odoo-javascript
+#: code:addons/pan_style_pro/static/src/xml/home_menu_community.xml:0
+msgid "hidden app(s)"
+msgstr "verborgen app(s)"
+
+#. module: pan_style_pro
+#. odoo-python
+#: code:addons/pan_style_pro/models/pan_view.py:0
+msgid "sort must be a list of {name, asc}."
+msgstr "sort moet een lijst van {name, asc} zijn."
+
+#. module: pan_style_pro
+#: model:ir.model,name:pan_style_pro.model_ir_ui_menu
+msgid "Menu"
+msgstr "Menu"
