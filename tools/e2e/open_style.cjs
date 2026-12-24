@@ -736,6 +736,92 @@ const scenarios = {
         check(seconds <= 0.01, `a transition of ${seconds}s`);
         await page.context().close();
     },
+    async "H29 hide and show an app by touch on a phone"() {
+        const page = await login({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+        await resetHome(page);
+        await home(page);
+        // A headless browser makes no long press of a held finger.
+        const box = await page.locator(".pan-home-app:has-text('Contacts')").boundingBox();
+        await page.locator(".pan-home-app:has-text('Contacts')").dispatchEvent("contextmenu", { clientX: box.x + 40, clientY: box.y + 40 });
+        await rest(page, 300);
+        check(await page.$(".pan-context-menu"), "no menu after a long press");
+        await page.tap(".pan-context-menu-item");
+        await rest(page, 600);
+        check(!(await names(page)).includes("Contacts"), "still shown");
+        await page.tap(".pan-hidden-apps-btn");
+        await rest(page, 400);
+        const seen = await page.$eval(".pan-unhide-btn", (el) => getComputedStyle(el).opacity);
+        check(+seen === 1, `the button to show it again is invisible (opacity ${seen})`);
+        await page.tap(".pan-unhide-btn");
+        await rest(page, 600);
+        check((await names(page)).includes("Contacts"), "not back");
+        await page.context().close();
+    },
+    async "H30 open an app on a phone, browser back and forward"(page) {
+        await page.setViewportSize({ width: 390, height: 844 });
+        await home(page);
+        await page.click(".pan-home-app:has-text('Contacts')");
+        await page.waitForSelector(".o_kanban_view, .o_list_view");
+        await rest(page, 500);
+        await page.goBack();
+        await page.waitForSelector(".pan-home-app", { timeout: 8000 });
+        await page.goForward();
+        await page.waitForSelector(".o_kanban_view, .o_list_view", { timeout: 8000 });
+    },
+    async "H31 slow server: another app chosen before the first is there"(page) {
+        await home(page);
+        await page.route("**/web/action/load*", async (r) => { await new Promise((d) => setTimeout(d, 2000)); await r.continue().catch(() => {}); });
+        // In one go: an app opened before comes from the browser's cache.
+        await page.evaluate(() => {
+            const app = (name) => [...document.querySelectorAll(".pan-home-app")].find((el) => el.textContent.trim() === name);
+            const [first, second] = [app("Contacts"), app("Calendar")];
+            first.click();
+            second.click();
+        });
+        await page.waitForSelector(".o_calendar_view", { timeout: 15000 });
+        await rest(page, 2500);
+        await page.unroute("**/web/action/load*");
+        check(await page.$(".o_calendar_view"), "the first app came back");
+        await page.click(".o_menu_toggle");
+        await page.waitForSelector(".pan-home-app");
+    },
+    async "H33 typing in Chinese on the home menu"(page) {
+        await home(page);
+        const cdp = await page.context().newCDPSession(page);
+        await cdp.send("Input.imeSetComposition", { text: "n", selectionStart: 1, selectionEnd: 1 });
+        await rest(page, 600);
+        check(!(await page.$(".o_command_palette")), "the search opened in the middle of a character");
+        await cdp.send("Input.imeSetComposition", { text: "ni", selectionStart: 2, selectionEnd: 2 });
+        await cdp.send("Input.insertText", { text: "你" });
+        await page.waitForSelector(".o_command_palette input");
+        const value = await page.inputValue(".o_command_palette input");
+        check(value === "/你" || value === "你", `the search has "${value}"`);
+    },
+    async "H35 phone on its side: the last app can be reached"(page) {
+        await page.setViewportSize({ width: 844, height: 390 });
+        await home(page);
+        const last = page.locator(".pan-home-app").last();
+        await last.scrollIntoViewIfNeeded();
+        const box = await last.boundingBox();
+        check(box.y >= 0 && box.y + box.height <= 391, `at ${box.y}`);
+    },
+    async "H36 after a drag the home menu is still there"(page) {
+        await resetHome(page);
+        await home(page);
+        const before = await names(page);
+        const from = await page.locator(".pan-home-app").nth(3).boundingBox();
+        const to = await page.locator(".pan-home-app").nth(0).boundingBox();
+        await page.mouse.move(from.x + from.width / 2, from.y + 30);
+        await page.mouse.down();
+        await rest(page, 700);
+        await page.mouse.move(to.x + 60, to.y + 30, { steps: 12 });
+        await page.mouse.move(to.x + 5, to.y + 30, { steps: 6 });
+        await page.mouse.up();
+        await rest(page, 1500);
+        check(await page.$(".pan-home-app"), "the app opened");
+        check((await names(page))[0] === before[3], "not in front");
+        await resetHome(page);
+    },
     async "V04 forced colors: the focused app is visible"() {
         const page = await login({ forcedColors: "active" });
         await home(page);
@@ -926,6 +1012,26 @@ const scenarios = {
         await rpc(page, "pan.view", "unlink", [rows.map((row) => row.id)]);
         check(rows.length === 1 && rows[0].sort[0].asc === false, `kept: ${JSON.stringify(rows.map((row) => row.sort))}, the last click was descending`);
     },
+    async "U16 a saved filter on a field that is gone since: the list opens"(page) {
+        const save = (parts) => rpc(page, "pan.view", "save", ["res.partner", parts], { view_type: "list" });
+        try {
+            for (const parts of [
+                { filter: [{ type: "domain", domain: [["x_gone", "=", 1]], label: "Gone" }] },
+                { filter: [{ type: "domain", domain: [["user_id.x_gone", "=", 1]], label: "Gone path" }] },
+                { filter: [{ type: "filter", name: "gone" }, { type: "field", name: "x_gone", value: 1, label: "a" }] },
+                { filter: [{ type: "field", name: "category_id", value: 999999, label: "Deleted tag", operator: "child_of" }] },
+                { filter: [], group_by: ["x_gone"] },
+                { filter: [], columns: [{ name: "x_gone", visible: true, width: 100 }, { name: "email", visible: true, width: -5 }] },
+            ]) {
+                await rpc(page, "pan.view", "reset", ["res.partner"]);
+                await save(parts);
+                await open(page, "contacts?view_type=list", ".o_list_view");
+                check(!(await page.$(".o_error_dialog")) && !page.errors.length, `${JSON.stringify(parts)}: ${page.errors[0]}`);
+            }
+        } finally {
+            await rpc(page, "pan.view", "reset", ["res.partner"]);
+        }
+    },
     async "U02 two tabs save the same view, both keep working"(page) {
         const other = await page.context().newPage();
         for (const tab of [page, other]) {
@@ -1026,6 +1132,20 @@ const scenarios = {
         await rest(page, 2000);
         const save = await contrast(page, ".o-snippets-top-actions .btn[data-action=save], .o-snippets-top-actions .btn-success, .o-snippets-top-actions .btn-primary");
         check(save >= 4.5, `Save button ${save.toFixed(2)}`);
+    },
+    async "W04 to the website, a reload there and back: still our home menu (needs website)"(page) {
+        if (!(await installed(page, "website"))) throw SKIP("website is not installed");
+        await home(page);
+        await page.click(".pan-home-app:has-text('Website')");
+        // Odoo puts the address of the website itself in the bar.
+        await page.waitForURL(`${URL_}/`, { timeout: 20000 });
+        await page.reload();
+        await page.hover(".o_frontend_to_backend_nav");
+        await page.click(".o_frontend_to_backend_apps_btn");
+        await page.click(".o_frontend_to_backend_apps_menu a:has-text('Contacts')");
+        await page.waitForSelector(".o_kanban_view, .o_list_view", { timeout: 20000 });
+        await page.click(".o_menu_toggle");
+        await page.waitForSelector(".pan-home-app");
     },
     async "K01 the point of sale opens without a script error (needs point_of_sale)"(page) {
         if (!(await installed(page, "point_of_sale"))) throw SKIP("point_of_sale is not installed");
@@ -1352,7 +1472,12 @@ const scenarios = {
             await Promise.all(others);
             // Odoo's scheduler starts this job by itself after the save; the
             // server under test may run without one.
-            await rpc(page, "ir.cron", "method_direct_trigger", [[job]]);
+            for (let busyJob = true; busyJob; ) {
+                busyJob = await rpc(page, "ir.cron", "method_direct_trigger", [[job]]).then(() => false, (error) => {
+                    if (!/already executing/.test(error.message)) throw error;
+                    return rest(page, 500).then(() => true);
+                });
+            }
             check((await rpc(page, "pan.smart.search.global", "search_everywhere", ["azure"])).length, `still off after switching it on, round ${i + 1}`);
         }
     },
@@ -1407,6 +1532,116 @@ const scenarios = {
             await rest(page, 700);
         }
         check(!(await page.$(".modal .o_error_dialog, .o_error_dialog")), "an error dialog");
+    },
+    async "S28 a slow search does not hold up the menus"(page) {
+        await settings(page, { group_pan_smart_search: true });
+        await home(page);
+        await page.route("**/search_everywhere", async (r) => { await new Promise((d) => setTimeout(d, 6000)); await r.continue().catch(() => {}); });
+        try {
+            await page.click(".pan-home-search-box");
+            await page.fill(".o_command_palette input", "/contac");
+            const start = Date.now();
+            await page.waitForSelector(".o_command .fw-bolder:text-is('Contac')", { timeout: 15000 });
+            const ms = Date.now() - start;
+            check(ms < 3000, `the menus took ${ms} ms`);
+            await page.keyboard.press("Enter");
+            await page.waitForSelector(".o_kanban_view, .o_list_view", { timeout: 3000 });
+        } finally {
+            await page.unroute("**/search_everywhere");
+        }
+    },
+    async "S29 a late answer to an older word does not replace the newer one"(page) {
+        await settings(page, { group_pan_smart_search: true });
+        await home(page);
+        const made = await rpc(page, "res.partner", "create", [[{ name: "Zwxqvy older" }, { name: "Jkvbnm newer" }]]);
+        await page.route("**/search_everywhere", async (r) => {
+            const term = r.request().postDataJSON().params.args[0];
+            await new Promise((d) => setTimeout(d, term.startsWith("jkv") ? 50 : 2500));
+            await r.continue().catch(() => {});
+        });
+        try {
+            await page.click(".pan-home-search-box");
+            await page.fill(".o_command_palette input", "/zwxqvy");
+            await rest(page, 500);
+            await page.fill(".o_command_palette input", "/jkvbnm");
+            await rest(page, 5000);
+            const list = await page.$$eval(".o_command", (els) => els.map((el) => el.textContent.trim()));
+            check(list.some((t) => /Jkvbnm/.test(t)) && !list.some((t) => /Zwxqvy/.test(t)), `shown: ${list.slice(0, 5)}`);
+        } finally {
+            await page.unroute("**/search_everywhere");
+            await rpc(page, "res.partner", "unlink", [made]);
+        }
+    },
+    async "S30 the server fails while searching: menus still show"(page) {
+        await settings(page, { group_pan_smart_search: true });
+        await home(page);
+        await page.route("**/search_everywhere", (r) => r.fulfill({ status: 502, body: "Bad gateway" }));
+        await page.click(".pan-home-search-box");
+        await page.fill(".o_command_palette input", "/contac");
+        await page.waitForSelector(".o_command .fw-bolder:text-is('Contac')", { timeout: 6000 });
+        await page.unroute("**/search_everywhere");
+        check(!(await page.$(".o_error_dialog")), "an error dialog");
+    },
+    async "S31 names in other scripts are found, on a phone, and open"(page) {
+        await settings(page, { group_pan_smart_search: true });
+        await page.setViewportSize({ width: 390, height: 844 });
+        const made = await rpc(page, "res.partner", "create", [[{ name: "E2E 北京贸易" }, { name: "E2E Łódź Żółć" }, { name: "E2E مرحبا بكم" }, { name: "E2E 👩‍🔧 Straße" }]]);
+        try {
+            for (const [term, want] of [["北京贸", "北京贸易"], ["lodz", "Łódź"], ["مرحبا", "مرحبا"], ["straße", "Straße"], ["LODZ zolc", "Łódź"]]) {
+                await home(page);
+                await page.click(".pan-home-search-box");
+                await page.fill(".o_command_palette input", `/${term}`);
+                await page.waitForSelector(`.o_command:has-text('${want}')`, { timeout: 8000 }).catch(() => check(false, `${term} finds nothing`));
+            }
+            await noOverflow(page, "palette");
+            await page.click(".o_command:has-text('Łódź')");
+            await page.waitForSelector(".o_form_view");
+        } finally {
+            await rpc(page, "res.partner", "unlink", [made]);
+        }
+    },
+    async "S34 a slow search still brings its records, below the menu that was chosen; Enter waits when there is no menu"(page) {
+        await settings(page, { group_pan_smart_search: true });
+        const made = await rpc(page, "res.partner", "create", [[{ name: "Contacta Zwxqvy" }]]);
+        await page.route("**/search_everywhere", async (route) => {
+            await new Promise((done) => setTimeout(done, 2500));
+            await route.continue().catch(() => {});
+        });
+        try {
+            await home(page);
+            await page.click(".pan-home-search-box");
+            await page.fill(".o_command_palette input", "/contac");
+            await page.waitForSelector(".o_command .fw-bolder:text-is('Contac')");
+            await page.keyboard.press("ArrowDown");
+            const chosen = () => page.textContent(".o_command.focused");
+            const before = await chosen();
+            await page.waitForSelector(".o_command:has-text('Zwxqvy')", { timeout: 6000 });
+            check((await chosen()) === before, `"${before}" became "${await chosen()}"`);
+            await page.fill(".o_command_palette input", "/zwxqvy");
+            await page.keyboard.press("Enter");
+            await page.waitForSelector(".o_form_view", { timeout: 8000 });
+        } finally {
+            await page.unroute("**/search_everywhere");
+            await rpc(page, "res.partner", "unlink", [made]);
+        }
+    },
+    async "S35 a few letters that look like a hundred menus: the records still show"(page) {
+        await settings(page, { group_pan_smart_search: true });
+        const action = await rpc(page, "ir.actions.act_window", "search", [[["res_model", "=", "res.partner"]]], { limit: 1 });
+        const [root] = await rpc(page, "ir.ui.menu", "create", [[{ name: "E2E many" }]]);
+        const menus = await rpc(page, "ir.ui.menu", "create", [
+            Array.from({ length: 110 }, (_, i) => ({ name: `Zwxqvy ${i}`, parent_id: root, action: `ir.actions.act_window,${action[0]}` })),
+        ]);
+        const made = await rpc(page, "res.partner", "create", [[{ name: "Zwxqvy customer" }]]);
+        try {
+            await home(page);
+            await page.click(".pan-home-search-box");
+            await page.fill(".o_command_palette input", "/zwxqvy");
+            await page.waitForSelector(".o_command:has-text('Zwxqvy customer')", { timeout: 6000 });
+        } finally {
+            await rpc(page, "res.partner", "unlink", [made]);
+            await rpc(page, "ir.ui.menu", "unlink", [[...menus, root]]);
+        }
     },
 };
 

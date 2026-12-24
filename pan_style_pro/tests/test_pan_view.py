@@ -209,6 +209,25 @@ class TestPanView(TransactionCase):
         view = self._views(self.melle).get_user_views()["res.partner"]["list"]["shared"]
         self.assertEqual(view["sort"], [{"name": "email", "asc": False}])
 
+    def test_a_custom_filter_that_no_longer_works_is_skipped_on_load(self):
+        """A filter on a field that went with its module, or that the user may
+        not read any more, failed the list on every open: no way in, and none
+        to remove it."""
+        good = FILTER[3]
+        views = self.env["pan.view"].with_user(self.melle)
+        for domain in (
+            [["gone", "=", 1]],
+            [["country_id.gone", "=", 1]],
+            ["|", ["email", "=", "a"], ["gone", "=", 1]],
+            [["email", "nonsense", 1]],
+            ["&"],
+        ):
+            views.save("res.partner", {"filter": [{"type": "domain", "domain": domain, "label": "Old"}, good]})
+            loaded = views.get_user_views()["res.partner"]["list"]["mine"]
+            self.assertEqual(loaded["filter"], [good], domain)
+        self.patch(type(self.env["res.partner"])._fields["email"], "groups", "base.group_system")
+        self.assertEqual(views.get_user_views()["res.partner"]["list"]["mine"]["filter"], [])
+
     def test_row_goes_with_user(self):
         self._views(self.ron).save("res.partner", {"columns": COLUMNS})
         self.ron.unlink()
