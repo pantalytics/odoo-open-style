@@ -35,6 +35,7 @@ It makes its own data and removes it, prints PASS, FAIL or SKIP per scenario, an
 | H16 | Employee | Hides an app while offline | Page keeps working | browser |
 | H17 | Administrator | Installs an app or changes rights | The home menu follows without a second refresh | browser (H11) |
 | H18 | Phone user | Submenus of an app at 390 px | Behind the menu button, as in standard Odoo | browser |
+| H28 | Phone user | In an app: menu button, All Apps; then the menu button on the home menu | The home menu; there the list of apps | browser |
 | H20 | Phone user | Opens messages | The navbar stays readable | browser |
 | H19 | Enterprise user | Hides an app without xmlid | Only that one goes | ✗ no Enterprise here, see ENTERPRISE-CHECK.md |
 | H22 | Employee | Opens the home menu and the search on Community | Odoo's own apps have an icon in our style | browser, unit |
