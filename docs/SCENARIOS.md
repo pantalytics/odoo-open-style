@@ -83,8 +83,8 @@ It makes its own data and removes it, prints PASS, FAIL or SKIP per scenario, an
 | V12 | Phone user | Dialog from a form at 390 px | Fits | browser |
 | V13 | Accountant | Bill with a PDF beside it at six sizes | Handle and preview as designed | ✗ `resizer.js` not run now, needs its own data |
 | V14 | Administrator | Open Style's size against plain Odoo | 1% more script, 5% more style | once |
-| V15 | Employee | Saves with a required field missing on another tab | The tab is red, open, closed and under the mouse; the label and the line under the field too; save and discard show | browser |
-| V16 | Everyone | What Odoo says with a color alone: decorations in lists, warnings in menus, buttons and counters, required, invalid, a ticked row | Never looks like the same without that state | browser |
+| V15 | Employee | Saves with a required field missing on another tab | The tab is red, open, closed and under the mouse; the label and the line under the field too; save and discard show | browser; dark skipped without `web_dark_mode` |
+| V16 | Everyone | What Odoo says with a color alone: decorations in lists, warnings in menus, buttons and counters, required, invalid, a ticked row | Never looks like the same without that state | browser; dark skipped without `web_dark_mode` |
 
 ## Views people keep
 

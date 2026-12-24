@@ -123,6 +123,24 @@ const noOverflow = async (page, where) => {
 
 const SKIP = (reason) => Object.assign(new Error(reason), { skip: true });
 const installed = async (page, module) => (await rpc(page, "ir.module.module", "search_count", [[["name", "=", module], ["state", "=", "installed"]]])) > 0;
+// A scenario that runs on the light page and, where there is a dark mode
+// module, on the dark one.
+const lightAndDark = (run) => async (page) => {
+    await run(page, "light");
+    if (!(await installed(page, "web_dark_mode"))) return;
+    await rpc(page, "res.users", "write", [[2], { dark_mode: true, dark_mode_device_dependent: false }]);
+    const dark = await login();
+    try {
+        check(await dark.$('link[href*="assets_web_dark"]'), "page is not dark");
+        await run(dark, "dark");
+        check(!dark.errors.length, `JavaScript error in the dark: ${dark.errors[0]}`);
+    } catch (error) {
+        throw new Error(`dark: ${error.message}`);
+    } finally {
+        await dark.context().close();
+        await rpc(page, "res.users", "write", [[2], { dark_mode: false }]);
+    }
+};
 const PNG = {
     // drawn in the page (a side that scales below one pixel, such as
     // 4000x20, is a ZeroDivisionError in Odoo itself)
@@ -961,8 +979,7 @@ const scenarios = {
         check(!(await page.$(".o_home_menu")), "home menu on the portal");
         await context.close();
     },
-    async "T21 accent as text is readable with a pale, a middle and a dark accent"(page) {
-        const dark = await installed(page, "web_dark_mode");
+    "T21 accent as text is readable with a pale, a middle and a dark accent": lightAndDark(async (page, mode) => {
         const [lead] = (await installed(page, "crm")) ? await rpc(page, "crm.lead", "search", [[["type", "=", "opportunity"]]], { limit: 1 }) : [];
         const [partner] = await rpc(page, "res.partner", "search", [[["is_company", "=", true]]], { limit: 1 });
         const screens = [
@@ -986,46 +1003,42 @@ const scenarios = {
         const wrong = new Set();
         let measured = 0;
         try {
-            for (const mode of dark ? ["light", "dark"] : ["light"]) {
-                await page.context().addCookies([{ name: "color_scheme", value: mode, url: URL_ }]);
-                for (const accent of ["#ffe88a", "#e07b39", "#1f3a5f"]) {
-                    const prefix = mode === "dark" ? "x_pan_dark_accent" : "x_pan_accent";
-                    await settings(page, { [`${prefix}_color`]: accent, [`${prefix}_hover_color`]: accent });
-                    for (const [path, selector] of screens) {
-                        await open(page, path, selector);
-                        const look = async (where) => {
-                            const texts = await accentTexts(page);
-                            measured += texts.length;
-                            for (const { what, ratio } of texts) {
-                                if (ratio < 4.5) wrong.add(`${mode} ${accent} ${where}: ${what} ${ratio.toFixed(2)}`);
-                            }
-                        };
-                        await look(path);
-                        const pager = await page.$(".o_pager_next");
-                        if (pager) {
-                            await pager.hover({ force: true });
-                            await rest(page, 200);
-                            await look(`${path}, pager`);
+            for (const accent of ["#ffe88a", "#e07b39", "#1f3a5f"]) {
+                const prefix = mode === "dark" ? "x_pan_dark_accent" : "x_pan_accent";
+                await settings(page, { [`${prefix}_color`]: accent, [`${prefix}_hover_color`]: accent });
+                for (const [path, selector] of screens) {
+                    await open(page, path, selector);
+                    const look = async (where) => {
+                        const texts = await accentTexts(page);
+                        measured += texts.length;
+                        for (const { what, ratio } of texts) {
+                            if (ratio < 4.5) wrong.add(`${mode} ${accent} ${where}: ${what} ${ratio.toFixed(2)}`);
                         }
-                        const menu = await page.$(".o_searchview_dropdown_toggler");
-                        if (menu) {
-                            await menu.click();
-                            await rest(page, 200);
-                            await look(`${path}, filters`);
-                            await page.keyboard.press("Escape");
-                        }
+                    };
+                    await look(path);
+                    const pager = await page.$(".o_pager_next");
+                    if (pager) {
+                        await pager.hover({ force: true });
+                        await rest(page, 200);
+                        await look(`${path}, pager`);
+                    }
+                    const menu = await page.$(".o_searchview_dropdown_toggler");
+                    if (menu) {
+                        await menu.click();
+                        await rest(page, 200);
+                        await look(`${path}, filters`);
+                        await page.keyboard.press("Escape");
                     }
                 }
             }
         } finally {
-            await page.context().clearCookies({ name: "color_scheme" });
             await resetColors(page);
         }
         if (process.env.TIMES) console.log(`     ${measured} texts measured`, [...wrong].join("\n"));
         check(measured > 100, `only ${measured} texts in the accent color`);
         check(!wrong.size, `${wrong.size} of ${measured}: ${[...wrong].slice(0, 5).join(" | ")}`);
-    },
-    async "V15 a required field missing on another tab: the tab, the label and the field show it"(page) {
+    }),
+    "V15 a required field missing on another tab: the tab, the label and the field show it": lightAndDark(async (page) => {
         const id = [await rpc(page, "res.partner", "create", [{ name: "E2E Required" }])].flat()[0];
         const [parent] = await rpc(page, "ir.model.data", "search_read", [[["module", "=", "base"], ["name", "=", "view_partner_form"]], ["res_id"]]);
         const view = [
@@ -1089,8 +1102,8 @@ const scenarios = {
             await rpc(page, "ir.ui.view", "unlink", [[view]]);
             await rpc(page, "res.partner", "unlink", [[id]]);
         }
-    },
-    async "V16 what Odoo says with a color alone keeps its color"(page) {
+    }),
+    "V16 what Odoo says with a color alone keeps its color": lightAndDark(async (page) => {
         const [parent] = await rpc(page, "ir.model.data", "search_read", [[["module", "=", "base"], ["name", "=", "view_partner_tree"]], ["res_id"]]);
         const view = [
             await rpc(page, "ir.ui.view", "create", [
@@ -1184,7 +1197,7 @@ const scenarios = {
         if ((await back(2)) === hovered) lost.push("ticked row under the mouse");
         if (process.env.TIMES) console.log(lost.join("\n"));
         check(!lost.length, `${lost.length} states look like no state: ${lost.join(", ")}`);
-    },
+    }),
     async "S01 smart search off: the palette finds menus only"(page) {
         await settings(page, { group_pan_smart_search: false });
         await home(page);
