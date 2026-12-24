@@ -392,6 +392,24 @@ const scenarios = {
         await page.locator(".o_app_menu_sidebar :text('Contact Tags')").click();
         await page.waitForFunction(() => /tags/i.test(document.querySelector(".o_control_panel, .o_main_navbar .o_breadcrumb")?.textContent || ""));
     },
+    async "H28 from an app to the home menu and back on a phone"(page) {
+        await page.setViewportSize({ width: 390, height: 844 });
+        await open(page, "contacts", ".o_kanban_view, .o_list_view");
+        await page.click("a.o_menu_toggle");
+        await page.click(".o_app_menu_sidebar .o_sidebar_topbar .btn-primary");
+        await page.waitForSelector(".pan-home-app");
+        await rest(page, 600);
+        check(!(await page.$(".o_app_menu_sidebar")), "the side menu is still open");
+        await page.click("a.o_menu_toggle");
+        await page.waitForSelector(".o_app_menu_sidebar li.o_app");
+        await page.locator(".o_app_menu_sidebar li.o_app", { hasText: "Contacts" }).click();
+        await page.waitForSelector(".o_kanban_view, .o_list_view");
+        await rest(page, 600);
+        check(!(await page.$(".pan-home-app")), "the home menu is still there");
+        await page.click("a.o_menu_toggle");
+        await page.waitForSelector(".o_app_menu_sidebar :text('Contact Tags')");
+        check(!page.errors.length, page.errors[0]);
+    },
     async "H20 messages open on a phone: the navbar stays readable"(page) {
         await page.setViewportSize({ width: 390, height: 844 });
         await open(page, "contacts", ".o-mail-DiscussSystray-class .fa-comments");

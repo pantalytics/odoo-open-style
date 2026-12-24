@@ -4,6 +4,7 @@ import { Component, xml } from "@odoo/owl";
 import { registry } from "@web/core/registry";
 import { HomeMenuCommunity } from "./home_menu_community";
 import { Mutex } from "@web/core/utils/concurrency";
+import { NavBar } from "@web/webclient/navbar/navbar";
 import { WebClient } from "@web/webclient/webclient";
 import { patch } from "@web/core/utils/patch";
 
@@ -77,6 +78,20 @@ import { patch } from "@web/core/utils/patch";
     patch(WebClient.prototype, {
         _loadDefaultApp() {
             return this.env.services["home_menu"].toggle(true);
+        },
+    });
+
+    // On a phone the side menu is the only way out of an app
+    patch(NavBar.prototype, {
+        onAllAppsBtnClick() {
+            this._closeAppMenuSidebar();
+            return this.env.services["home_menu"].toggle(true);
+        },
+        // On the home menu there is no app whose menu it can show: the list of apps
+        _openAppMenuSidebar() {
+            super._openAppMenuSidebar(...arguments);
+            this.state.isAllAppsMenuOpened =
+                this.state.isAppMenuSidebarOpened && this.env.services["home_menu"].hasHomeMenu;
         },
     });
 }
