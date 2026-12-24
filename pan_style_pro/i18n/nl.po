@@ -151,3 +151,9 @@ msgstr "Deze kaarten hebben geen tekst"
 #: code:addons/pan_style_pro/static/src/js/pan_detail.js:0
 msgid "Detail: %s"
 msgstr "Detail: %s"
+
+#. module: pan_style_pro
+#. odoo-python
+#: code:addons/pan_style_pro/models/res_config_settings.py:0
+msgid "Only an administrator can change these settings."
+msgstr "Alleen een beheerder kan deze instellingen wijzigen."

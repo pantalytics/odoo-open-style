@@ -1,4 +1,5 @@
 from odoo import fields, models
+from odoo.exceptions import AccessError
 
 PAN_DEFAULTS = {
     # Light mode — brand guide: pantalytics-brand/src/pages/kleuren.astro
@@ -30,6 +31,8 @@ class ResConfigSettings(models.TransientModel):
     _inherit = "res.config.settings"
 
     def action_pan_reset_colors(self):
+        if not (self.env.su or self.env.user.has_group("base.group_system")):
+            raise AccessError(self.env._("Only an administrator can change these settings."))
         set_param = self.env["ir.config_parameter"].sudo().set_str
         for key, default in PAN_DEFAULTS.items():
             set_param(key, default)
