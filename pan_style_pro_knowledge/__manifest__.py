@@ -1,6 +1,6 @@
 {
     "name": "Open Style — Knowledge",
-    "version": "19.0.1.0.1",
+    "version": "19.0.1.0.2",
     "summary": "Open Style for the public Knowledge sidebar: a caret only where pages sit underneath",
     "description": """
         The public Knowledge sidebar draws the same caret on every row and only
