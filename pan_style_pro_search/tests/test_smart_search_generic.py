@@ -195,8 +195,9 @@ class TestSmartSearchGeneric(TransactionCase):
         if not self.env.registry.has_trigram:
             self.skipTest("pg_trgm is not installed in this database")
         Users = self.env["res.users"]
+        user = Users.create({"name": "Administrator", "login": "pan_inherited_name"})
         query = Users._pan_smart_search_name_query("administratr", "name")
-        self.assertIn(self.env.ref("base.user_admin").id, Users.browse(query).ids)
+        self.assertIn(user.id, Users.browse(query).ids)
 
     def test_accent_insensitive(self):
         Partner = self.env["res.partner"]
