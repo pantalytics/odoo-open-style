@@ -169,7 +169,13 @@ export class HomeMenuCommunity extends Component {
         this.menus.selectMenu(app);
     }
 
-    _onInputSearch() {
+    _onInputSearch(ev) {
+        if (ev.isComposing || !this.inputRef.el.value) {
+            // Half a character (Chinese, Japanese, an accent): the palette
+            // takes the focus and would cut it off. compositionend follows;
+            // Safari sends one more input after it, when the field is empty.
+            return;
+        }
         const searchValue = `/${this.inputRef.el.value.trim()}`;
         this.command.openMainPalette({ searchValue }, () => {
             if (this.inputRef.el) {

@@ -24,6 +24,7 @@ No third-party CSS framework. No overrides that break on update. Just tokens and
 | **Navbar** | Clean white navbar with accent highlights, command palette search bar |
 | **Search bar** | Navbar search opens Odoo's command palette (⌘K) — works on both editions |
 | **Apps dropdown** | App icons visible in the dropdown menu |
+| **App icons** | Community: icons in one style for Odoo's own apps, on the home menu, in the search and on a phone. A flat icon of another app is redrawn in its own colour, an app without an icon gets a neutral one, and an icon somebody chose stays |
 | **Home menu** | Styled app launcher with search bar (Enterprise only) |
 | **Kanban** | Styled columns, hover lift on cards, full-height drop zones |
 | **List view** | Uppercase column headers, subtle row hover, cleaner borders |

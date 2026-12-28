@@ -130,6 +130,11 @@
     opacity: 1;
   }
 
+  // A finger does not hover
+  @media (hover: none) {
+    opacity: 1;
+  }
+
   &:hover {
     background: var(--pan-accent);
     border-color: var(--pan-accent);

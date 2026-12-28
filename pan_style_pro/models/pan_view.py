@@ -195,7 +195,25 @@ class PanView(models.Model):
         if "sort" in view:
             # Stored before the check above, or the field is gone since.
             view["sort"] = [item for item in view["sort"] if self._known_field(item["name"])]
+        if "filter" in view:
+            view["filter"] = [facet for facet in view["filter"] if self._facet_works(facet)]
         return view
+
+    def _facet_works(self, facet):
+        """Can this user still search with it? A custom filter goes to the
+        server as it was stored: one on a field that went with its module, or
+        that the user may not read any more, fails every list of the model.
+        The search is built, not run. The other facets go by the search view:
+        the web client leaves out what is not there."""
+        if facet["type"] != "domain":
+            return True
+        try:
+            with self.env.cr.savepoint(flush=False):
+                self.env[self.res_model]._search(facet["domain"])
+        except Exception:  # noqa: BLE001 - whatever is wrong, the list has to open
+            _logger.info("pan.view %s: left out a filter that no longer works", self.id)
+            return False
+        return True
 
     def _find(self, res_model, view_type, shared):
         return self.search(
