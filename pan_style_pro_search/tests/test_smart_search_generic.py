@@ -2,6 +2,7 @@ from unittest.mock import patch
 
 from odoo.fields import Domain
 from odoo.tests import TransactionCase, new_test_user, tagged
+from odoo.tools.translate import TranslationModuleReader
 
 from odoo.addons.pan_style_pro_search import _uninstall_hook
 from odoo.addons.pan_style_pro_search.models.base import MAX_PATHS
@@ -27,6 +28,11 @@ class TestSmartSearchGeneric(TransactionCase):
     def test_every_eligible_model_gets_the_field(self):
         for model in ("res.country", "res.partner", "res.partner.category", "res.currency"):
             self.assertIn('name="x_smart_search"', self._search_arch(model), model)
+
+    def test_other_modules_have_nothing_to_translate(self):
+        """The field is on every model, and Odoo exports it with the module of each."""
+        found = {row[3] for row in TranslationModuleReader(self.env.cr, modules=["base", "mail"])}
+        self.assertFalse([name for name in found if str(name).endswith("__x_smart_search")])
 
     def test_works_on_a_model_without_configuration(self):
         countries = self.env["res.country"].search([("x_smart_search", "ilike", "kingdom united")])
@@ -189,8 +195,9 @@ class TestSmartSearchGeneric(TransactionCase):
         if not self.env.registry.has_trigram:
             self.skipTest("pg_trgm is not installed in this database")
         Users = self.env["res.users"]
+        user = Users.create({"name": "Administrator", "login": "pan_inherited_name"})
         query = Users._pan_smart_search_name_query("administratr", "name")
-        self.assertIn(self.env.ref("base.user_admin").id, Users.browse(query).ids)
+        self.assertIn(user.id, Users.browse(query).ids)
 
     def test_accent_insensitive(self):
         Partner = self.env["res.partner"]

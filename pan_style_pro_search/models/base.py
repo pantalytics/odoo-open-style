@@ -118,13 +118,14 @@ def fold_sql(expression):
 class Base(models.AbstractModel):
     _inherit = "base"
 
+    # On every model, so its texts would be asked of the translation of every other module: no help, and the label
+    # is not exported. What people see is the name in the search view, translated in _get_view.
     x_smart_search = fields.Char(
         string="Smart search",
         compute="_compute_x_smart_search",
         search="_search_x_smart_search",
         exportable=False,
-        help="Search with separate words in any order, tolerant of typos. "
-        "Results are ranked best match first.",
+        export_string_translation=False,
     )
 
     def _compute_x_smart_search(self):
