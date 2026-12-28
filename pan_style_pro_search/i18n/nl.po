@@ -125,33 +125,6 @@ msgstr ""
 "bovenaan. Geldt voor elke zoekbalk, elk zoekvenster en elke dropdown."
 
 #. module: pan_style_pro_search
-#: model:ir.model.fields,help:pan_style_pro_search.field_base__x_smart_search
-#: model:ir.model.fields,help:pan_style_pro_search.field_pan_dashboards_dso__x_smart_search
-#: model:ir.model.fields,help:pan_style_pro_search.field_pan_dashboards_receivable__x_smart_search
-#: model:ir.model.fields,help:pan_style_pro_search.field_pan_documents_setup__x_smart_search
-#: model:ir.model.fields,help:pan_style_pro_search.field_pan_documents_storage_provider__x_smart_search
-#: model:ir.model.fields,help:pan_style_pro_search.field_pan_documents_storage_provider_fake__x_smart_search
-#: model:ir.model.fields,help:pan_style_pro_search.field_pan_fsm_photo__x_smart_search
-#: model:ir.model.fields,help:pan_style_pro_search.field_pan_helpdesk_assistant__x_smart_search
-#: model:ir.model.fields,help:pan_style_pro_search.field_pan_l10n_nl_compare_line__x_smart_search
-#: model:ir.model.fields,help:pan_style_pro_search.field_pan_l10n_nl_icp_line__x_smart_search
-#: model:ir.model.fields,help:pan_style_pro_search.field_pan_sign_mixin__x_smart_search
-#: model:ir.model.fields,help:pan_style_pro_search.field_pan_sign_send__x_smart_search
-#: model:ir.model.fields,help:pan_style_pro_search.field_pan_sign_send_signer__x_smart_search
-#: model:ir.model.fields,help:pan_style_pro_search.field_pan_sign_tag__x_smart_search
-#: model:ir.model.fields,help:pan_style_pro_search.field_pan_smart_search_content__x_smart_search
-#: model:ir.model.fields,help:pan_style_pro_search.field_pan_smart_search_global__x_smart_search
-#: model:ir.model.fields,help:pan_style_pro_search.field_pan_smart_search_usage__x_smart_search
-#: model:ir.model.fields,help:pan_style_pro_search.field_pan_view__x_smart_search
-#: model:ir.model.fields,help:pan_style_pro_search.field_res_config_settings__x_smart_search
-msgid ""
-"Search with separate words in any order, tolerant of typos. Results are "
-"ranked best match first."
-msgstr ""
-"Zoek met losse woorden in elke volgorde, ook met typfouten. De beste match "
-"staat bovenaan."
-
-#. module: pan_style_pro_search
 #. odoo-javascript
 #: code:addons/pan_style_pro_search/static/src/js/search_more_patch.js:0
 msgid "Search: %s"
@@ -160,25 +133,6 @@ msgstr "Zoeken: %s"
 #. module: pan_style_pro_search
 #. odoo-python
 #: code:addons/pan_style_pro_search/models/base.py:0
-#: model:ir.model.fields,field_description:pan_style_pro_search.field_base__x_smart_search
-#: model:ir.model.fields,field_description:pan_style_pro_search.field_pan_dashboards_dso__x_smart_search
-#: model:ir.model.fields,field_description:pan_style_pro_search.field_pan_dashboards_receivable__x_smart_search
-#: model:ir.model.fields,field_description:pan_style_pro_search.field_pan_documents_setup__x_smart_search
-#: model:ir.model.fields,field_description:pan_style_pro_search.field_pan_documents_storage_provider__x_smart_search
-#: model:ir.model.fields,field_description:pan_style_pro_search.field_pan_documents_storage_provider_fake__x_smart_search
-#: model:ir.model.fields,field_description:pan_style_pro_search.field_pan_fsm_photo__x_smart_search
-#: model:ir.model.fields,field_description:pan_style_pro_search.field_pan_helpdesk_assistant__x_smart_search
-#: model:ir.model.fields,field_description:pan_style_pro_search.field_pan_l10n_nl_compare_line__x_smart_search
-#: model:ir.model.fields,field_description:pan_style_pro_search.field_pan_l10n_nl_icp_line__x_smart_search
-#: model:ir.model.fields,field_description:pan_style_pro_search.field_pan_sign_mixin__x_smart_search
-#: model:ir.model.fields,field_description:pan_style_pro_search.field_pan_sign_send__x_smart_search
-#: model:ir.model.fields,field_description:pan_style_pro_search.field_pan_sign_send_signer__x_smart_search
-#: model:ir.model.fields,field_description:pan_style_pro_search.field_pan_sign_tag__x_smart_search
-#: model:ir.model.fields,field_description:pan_style_pro_search.field_pan_smart_search_content__x_smart_search
-#: model:ir.model.fields,field_description:pan_style_pro_search.field_pan_smart_search_global__x_smart_search
-#: model:ir.model.fields,field_description:pan_style_pro_search.field_pan_smart_search_usage__x_smart_search
-#: model:ir.model.fields,field_description:pan_style_pro_search.field_pan_view__x_smart_search
-#: model:ir.model.fields,field_description:pan_style_pro_search.field_res_config_settings__x_smart_search
 #: model:res.groups,name:pan_style_pro_search.group_smart_search
 msgid "Smart search"
 msgstr "Slim zoeken"
