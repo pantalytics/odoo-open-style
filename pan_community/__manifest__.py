@@ -8,7 +8,7 @@
     "author": "Pantalytics B.V.",
     "website": "https://github.com/pantalytics/odoo-open-style",
     "license": "LGPL-3",
-    "depends": ["pan_style_pro_enterprise"],
+    "depends": ["pan_style_pro"],
     "data": [
         "views/community_views.xml",
     ],
